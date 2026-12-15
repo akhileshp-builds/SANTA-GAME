@@ -12,9 +12,37 @@
 </head>
 <body>
   <main id="app-shell">
+    <div id="portrait-banner" aria-hidden="true">
+      <span>🎅 Rotate to landscape for fullscreen</span>
+    </div>
+
     <div id="game-frame">
       <div id="game-container" aria-label="Santa's Christmas Adventure Game Canvas"></div>
     </div>
+
+    <!-- Ergonomic Portrait Mobile Controller (shown automatically in portrait mobile) -->
+    <section id="mobile-deck" aria-label="Mobile Touch Controls">
+      <div class="deck-group">
+        <button type="button" class="deck-btn deck-move" data-action="left" aria-label="Move Left">
+          <span class="deck-icon">◀</span>
+          <span class="deck-lbl">LEFT</span>
+        </button>
+        <button type="button" class="deck-btn deck-move" data-action="right" aria-label="Move Right">
+          <span class="deck-icon">▶</span>
+          <span class="deck-lbl">RIGHT</span>
+        </button>
+      </div>
+      <div class="deck-group">
+        <button type="button" class="deck-btn deck-slide" data-action="slide" aria-label="Slide">
+          <span class="deck-icon">▼</span>
+          <span class="deck-lbl">SLIDE</span>
+        </button>
+        <button type="button" class="deck-btn deck-jump" data-action="jump" aria-label="Jump">
+          <span class="deck-icon">▲</span>
+          <span class="deck-lbl">JUMP</span>
+        </button>
+      </div>
+    </section>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -245,15 +245,26 @@ export default class HUD {
 
   buildTouchControls() {
     const s = this.scene;
+    const isPortraitDeckActive = () => window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
     const hasTouch =
       s.sys.game.device.input.touch ||
       'ontouchstart' in window ||
       (navigator.maxTouchPoints || 0) > 0 ||
       window.innerWidth <= 1024;
 
-    this.touchControlsVisible = hasTouch;
+    this.touchControlsVisible = hasTouch && !isPortraitDeckActive();
     this.touchContainer = s.add.container(0, 0).setDepth(105).setVisible(this.touchControlsVisible);
     this.activePadPointers = new Map();
+
+    // Update visibility automatically when rotating between portrait & landscape
+    this.onOrientationResize = () => {
+      if (isPortraitDeckActive()) {
+        this.setTouchControlsVisible(false);
+      } else if (hasTouch) {
+        this.setTouchControlsVisible(true);
+      }
+    };
+    window.addEventListener('resize', this.onOrientationResize);
 
     const makePadBtn = (x, y, iconStr, subLabel, accentColor, onDown, onUp) => {
       const radius = 48;
@@ -309,9 +320,9 @@ export default class HUD {
     s.input.on('pointerup', this.onGlobalPointerUp);
     s.input.on('pointercancel', this.onGlobalPointerUp);
 
-    // Auto-reveal controls if a user taps via touch on a hybrid device
+    // Auto-reveal controls if a user taps via touch on a hybrid device (landscape/tablet)
     this.onTouchReveal = (pointer) => {
-      if (!this.touchControlsVisible && pointer.wasTouch) {
+      if (!this.touchControlsVisible && pointer.wasTouch && !isPortraitDeckActive()) {
         this.setTouchControlsVisible(true);
       }
     };
@@ -333,6 +344,7 @@ export default class HUD {
   }
 
   destroy() {
+    window.removeEventListener('resize', this.onOrientationResize);
     if (this.scene?.input) {
       this.scene.input.off('pointerup', this.onGlobalPointerUp);
       this.scene.input.off('pointercancel', this.onGlobalPointerUp);

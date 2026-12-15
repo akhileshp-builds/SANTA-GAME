@@ -496,16 +496,23 @@ export default class GameScene extends Phaser.Scene {
       this.speedTrailEmitter.emitParticleAt(this.santa.x - 28, this.santa.y - 45, 2);
     }
 
-    // 4. Read keyboard + touch controls
+    // 4. Read keyboard + touch + portrait deck controls
+    const deck = window.__mobileDeckInput;
+    if (deck?.jumpQueued) {
+      deck.jumpQueued = false;
+      this.triggerJump();
+    }
+
     const touch = this.hud.getTouchInput();
     let moveX = 0;
-    if (this.cursors.left.isDown || this.keys.A.isDown || touch.left) moveX -= 1;
-    if (this.cursors.right.isDown || this.keys.D.isDown || touch.right) moveX += 1;
+    if (this.cursors.left.isDown || this.keys.A.isDown || touch.left || deck?.left) moveX -= 1;
+    if (this.cursors.right.isDown || this.keys.D.isDown || touch.right || deck?.right) moveX += 1;
 
     const wantsSlide =
       this.cursors.down.isDown ||
       this.keys.S.isDown ||
       touch.slide ||
+      Boolean(deck?.slide) ||
       time < (this.swipeSlideUntil || 0);
 
     const { justLanded } = this.santa.updateControls(moveX, wantsSlide, dt, time);
