@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 96" width="72" height="96">
+
+  <defs>
+    <linearGradient id="iceG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0f9ff"/>
+      <stop offset="45%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="36" cy="91" rx="28" ry="5" fill="rgba(7,19,36,0.24)"/>
+  <polygon points="10,88 18,22 31,88" fill="url(#iceG)" stroke="#bae6fd" stroke-width="1.5"/>
+  <polygon points="24,88 37,6 52,88" fill="url(#iceG)" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="43,88 57,28 66,88" fill="url(#iceG)" stroke="#bae6fd" stroke-width="1.5"/>
+  <polygon points="37,6 37,88 52,88" fill="rgba(255,255,255,0.26)"/>
+  <ellipse cx="37" cy="88" rx="28" ry="5.5" fill="#ffffff"/>
+
+</svg>

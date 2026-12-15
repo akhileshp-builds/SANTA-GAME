@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260">
+
+  <defs>
+    <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e3a5f"/>
+    </linearGradient>
+    <linearGradient id="mtnG2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#172b4d"/>
+    </linearGradient>
+  </defs>
+  <polygon points="0,260 95,85 200,260" fill="url(#mtnG)"/>
+  <polygon points="150,260 280,45 415,260" fill="url(#mtnG2)"/>
+  <polygon points="350,260 475,95 595,260" fill="url(#mtnG)"/>
+  <polygon points="500,260 600,115 640,185 640,260" fill="url(#mtnG2)"/>
+  <!-- Moonlit Snow Caps -->
+  <polygon points="95,85 62,145 84,138 98,152 115,136 130,147" fill="#f1f5f9"/>
+  <polygon points="280,45 232,128 260,118 282,135 305,116 328,128" fill="#ffffff"/>
+  <polygon points="475,95 436,158 462,148 480,164 498,148 516,158" fill="#f1f5f9"/>
+
+</svg>

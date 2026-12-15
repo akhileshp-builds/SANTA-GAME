@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 86 104" width="86" height="104">
+
+  <defs>
+    <radialGradient id="snowBall" cx="35%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="43" cy="99" rx="28" ry="5.5" fill="rgba(7,19,36,0.25)"/>
+  <!-- Cozy Twig Arms & Mittens -->
+  <path d="M18 56 L5 45 M10 49 L7 40" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="5" cy="45" r="4.5" fill="#ef233c"/>
+  <path d="M68 56 L81 45 M76 49 L79 40" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="81" cy="45" r="4.5" fill="#ef233c"/>
+  <!-- Bottom & Middle spheres -->
+  <circle cx="43" cy="78" r="22" fill="url(#snowBall)" stroke="#bae6fd" stroke-width="1.5"/>
+  <circle cx="43" cy="52" r="16" fill="url(#snowBall)" stroke="#bae6fd" stroke-width="1.5"/>
+  <!-- Coal Buttons -->
+  <circle cx="43" cy="50" r="2.5" fill="#0f172a"/>
+  <circle cx="43" cy="58" r="2.5" fill="#0f172a"/>
+  <circle cx="43" cy="73" r="2.8" fill="#0f172a"/>
+  <!-- Striped Knit Scarf -->
+  <rect x="27" y="37" width="32" height="8" rx="4" fill="#ef233c"/>
+  <rect x="33" y="37" width="5" height="8" fill="#ffd166"/>
+  <rect x="47" y="37" width="5" height="8" fill="#ffd166"/>
+  <path d="M49 41 L56 60 L47 62 L42 43 Z" fill="#d90429"/>
+  <!-- Head -->
+  <circle cx="43" cy="29" r="13" fill="url(#snowBall)" stroke="#bae6fd" stroke-width="1.5"/>
+  <circle cx="36" cy="31" r="2.5" fill="#fb7185" opacity="0.55"/>
+  <circle cx="38" cy="25" r="2.2" fill="#0f172a"/>
+  <circle cx="46" cy="25" r="2.2" fill="#0f172a"/>
+  <polygon points="42,27 57,30 42,33" fill="#f97316"/>
+  <!-- Top Hat with Holly -->
+  <rect x="26" y="15" width="34" height="4.5" rx="2" fill="#0f172a"/>
+  <rect x="31" y="3" width="24" height="13" rx="2.5" fill="#1e293b"/>
+  <rect x="31" y="12" width="24" height="3.5" fill="#ef233c"/>
+  <circle cx="52" cy="12" r="2.5" fill="#10b981"/>
+
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+
+  <defs>
+    <radialGradient id="orb_shd" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </radialGradient>
+  </defs>
+  <rect x="26" y="4" width="12" height="8" rx="2" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
+  <circle cx="32" cy="4" r="3" fill="none" stroke="#fde047" stroke-width="2"/>
+  <circle cx="32" cy="36" r="29" fill="#38bdf8" opacity="0.28"/>
+  <circle cx="32" cy="36" r="22" fill="url(#orb_shd)" stroke="#ffffff" stroke-width="2.5"/>
+  <ellipse cx="24" cy="26" rx="6" ry="3.5" transform="rotate(-30 24 26)" fill="rgba(255,255,255,0.65)"/>
+  
+  <path d="M32 22 L44 27 V36 C44 43 38 48 32 51 C26 48 20 43 20 36 V27 Z" fill="rgba(255,255,255,0.3)" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M27 36 L31 40 L38 31" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+
+</svg>

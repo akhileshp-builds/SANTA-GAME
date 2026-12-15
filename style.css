@@ -1,0 +1,70 @@
+:root {
+  --bg-night: #040b18;
+  --bg-aurora: #0f2744;
+  --gold: #ffd166;
+  --red: #ef233c;
+  --ice: #bae6fd;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: radial-gradient(circle at 50% 20%, var(--bg-aurora) 0%, var(--bg-night) 75%);
+  font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+}
+
+#app-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#game-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.65),
+    0 0 0 2px rgba(255, 209, 102, 0.22);
+}
+
+@media (max-width: 960px) {
+  #game-container canvas {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

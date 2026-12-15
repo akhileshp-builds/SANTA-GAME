@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 66" width="88" height="66">
+
+  <defs>
+    <linearGradient id="rockG" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="44" cy="60" rx="36" ry="5.5" fill="rgba(7,19,36,0.26)"/>
+  <polygon points="10,58 18,24 40,12 65,19 79,58" fill="url(#rockG)" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="40,12 52,36 35,58 10,58 18,24" fill="rgba(255,255,255,0.1)"/>
+  <path d="M16 27 Q28 10 42 12 Q58 12 68 25 Q56 32 48 25 Q37 35 28 26 Q20 33 16 27 Z" fill="#ffffff"/>
+  <path d="M24 27 L27 37 L30 27 M50 26 L53 38 L56 26" fill="#bae6fd"/>
+
+</svg>

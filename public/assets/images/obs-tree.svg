@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 124" width="92" height="124">
+
+  <defs>
+    <linearGradient id="pineG" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="46" cy="118" rx="30" ry="5.5" fill="rgba(7,19,36,0.26)"/>
+  <rect x="38" y="96" width="16" height="22" rx="2.5" fill="#78350f"/>
+  <polygon points="46,50 8,101 84,101" fill="url(#pineG)" stroke="#064e3b" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="46,27 14,72 78,72" fill="url(#pineG)" stroke="#064e3b" stroke-width="1.5" stroke-linejoin="round"/>
+  <polygon points="46,10 22,44 70,44" fill="#34d399" stroke="#047857" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Sculpted Snow Caps -->
+  <path d="M46 10 L34 27 Q40 31 46 27 Q52 31 58 27 Z" fill="#ffffff"/>
+  <path d="M24 57 Q35 65 46 58 Q57 65 68 57 L61 49 L31 49 Z" fill="#f8fafc" opacity="0.92"/>
+  <!-- Glowing Ornaments & Garland -->
+  <path d="M22 80 Q46 92 70 80" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="34" cy="56" r="4" fill="#ff4757"/>
+  <circle cx="57" cy="60" r="4" fill="#fde047"/>
+  <circle cx="26" cy="86" r="4.5" fill="#38bdf8"/>
+  <circle cx="47" cy="82" r="4.5" fill="#fde047"/>
+  <circle cx="65" cy="88" r="4.5" fill="#ff4757"/>
+  <polygon points="46,1 48.5,7 55,7.5 50,11.5 51.5,17.5 46,14.2 40.5,17.5 42,11.5 37,7.5 43.5,7" fill="#fde047"/>
+
+</svg>
