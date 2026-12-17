@@ -1,8 +1,9 @@
 import { GAMEPLAY, POWERUP_CONFIG } from '../config/gameConfig.js';
 
 /**
- * Responsive HUD supporting both narrow portrait phones (2-row header)
- * and widescreen landscape/desktop (single-row header), plus multi-touch pads.
+ * Clean, modern Christmas gaming HUD optimized for landscape phones, tablets, and desktops.
+ * Displays Score, Best Score, Gifts, Countdown Timer (with low-time warning), Zone, Lives,
+ * Active Power-Ups, Sound toggle, and Pause button (no arrow touch pads).
  */
 export default class HUD {
   constructor(scene, callbacks) {
@@ -10,219 +11,164 @@ export default class HUD {
     this.callbacks = callbacks;
     this.container = scene.add.container(0, 0).setDepth(100);
     this.powerUpRows = new Map();
-    this.touchState = { left: false, right: false, slide: false };
+    this.lastScore = -1;
+    this.lastGifts = -1;
+    this.lastLives = GAMEPLAY.MAX_LIVES;
+    this.lowTimeAlertActive = false;
 
     this.buildTopBar();
     this.buildPowerUpPanel();
-    this.buildTouchControls();
     this.buildZoneBanner();
   }
 
   buildTopBar() {
     const s = this.scene;
     const w = s.scale.width;
-    const isNarrow = w < 960;
+    const compact = w < 900;
 
-    if (isNarrow) {
-      // Portrait / Narrow 2-row layout (fits 640px width cleanly with zero overlap)
-      const scoreBg = s.add.graphics();
-      scoreBg.fillStyle(0x0b192e, 0.8);
-      scoreBg.fillRoundedRect(14, 14, 210, 62, 14);
-      scoreBg.lineStyle(2, 0xffd166, 0.55);
-      scoreBg.strokeRoundedRect(14, 14, 210, 62, 14);
+    const topY = 14;
+    const barH = compact ? 64 : 70;
+    this.topExclusionY = topY + barH + 8;
 
-      const scoreLabel = s.add.text(28, 20, 'SCORE', {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#bae6fd'
-      });
-      this.scoreText = s.add.text(28, 35, '0', {
-        fontFamily: 'Fredoka, sans-serif',
-        fontSize: '26px',
-        fontStyle: 'bold',
-        color: '#ffd166'
-      });
-      this.multiplierBadge = s.add.text(170, 38, '2X', {
-        fontFamily: 'Fredoka, sans-serif',
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        backgroundColor: '#10b981',
-        padding: { x: 7, y: 2 }
-      }).setVisible(false);
-
-      // Center Timer
-      const timerBg = s.add.graphics();
-      timerBg.fillStyle(0x0b192e, 0.84);
-      timerBg.fillRoundedRect(w / 2 - 84, 14, 168, 62, 14);
-      timerBg.lineStyle(2, 0xf8fafc, 0.35);
-      timerBg.strokeRoundedRect(w / 2 - 84, 14, 168, 62, 14);
-
-      this.timerText = s.add.text(w / 2, 34, '01:00', {
-        fontFamily: 'Fredoka, sans-serif',
-        fontSize: '27px',
-        fontStyle: 'bold',
-        color: '#ffffff'
-      }).setOrigin(0.5);
-      this.zoneText = s.add.text(w / 2, 59, 'North Pole', {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#93c5fd'
-      }).setOrigin(0.5);
-
-      // Top-Right Action Buttons
-      this.touchToggleBtn = this.createIconButton(w - 154, 45, '🎮', () => this.toggleTouchControls());
-      this.soundBtn = this.createIconButton(w - 96, 45, this.getSoundIcon(), () => this.callbacks.onToggleSound());
-      this.pauseBtn = this.createIconButton(w - 38, 45, '⏸', () => this.callbacks.onTogglePause());
-
-      // Row 2: Gifts (left) & Lives (right)
-      const giftBg = s.add.graphics();
-      giftBg.fillStyle(0x0b192e, 0.78);
-      giftBg.fillRoundedRect(14, 84, 148, 46, 12);
-      giftBg.lineStyle(1.5, 0x2ec4b6, 0.55);
-      giftBg.strokeRoundedRect(14, 84, 148, 46, 12);
-      const giftIcon = s.add.image(38, 107, 'gift-red').setScale(0.45);
-      const giftLabel = s.add.text(60, 90, 'GIFTS', {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: '#bae6fd'
-      });
-      this.giftsText = s.add.text(60, 103, '0', {
-        fontFamily: 'Fredoka, sans-serif',
-        fontSize: '20px',
-        fontStyle: 'bold',
-        color: '#ffffff'
-      });
-
-      const livesBg = s.add.graphics();
-      livesBg.fillStyle(0x0b192e, 0.78);
-      livesBg.fillRoundedRect(w - 166, 84, 152, 46, 12);
-      livesBg.lineStyle(1.5, 0xef233c, 0.55);
-      livesBg.strokeRoundedRect(w - 166, 84, 152, 46, 12);
-
-      this.hearts = [];
-      for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
-        const h = s.add.image(w - 134 + i * 44, 107, 'ui-heart').setScale(0.88);
-        this.hearts.push(h);
-      }
-
-      this.container.add([
-        scoreBg, scoreLabel, this.scoreText, this.multiplierBadge,
-        timerBg, this.timerText, this.zoneText,
-        this.touchToggleBtn.bg, this.touchToggleBtn.label,
-        this.soundBtn.bg, this.soundBtn.label,
-        this.pauseBtn.bg, this.pauseBtn.label,
-        giftBg, giftIcon, giftLabel, this.giftsText,
-        livesBg, ...this.hearts
-      ]);
-      this.powerUpStartY = 142;
-      return;
-    }
-
-    // Wide / Landscape single-row layout
+    // 1. Score + Best Score Card (Top-Left)
+    const scoreW = compact ? 196 : 244;
+    const scoreX = 16;
     const scoreBg = s.add.graphics();
-    scoreBg.fillStyle(0x0b192e, 0.78);
-    scoreBg.fillRoundedRect(20, 16, 238, 68, 16);
-    scoreBg.lineStyle(2, 0xffd166, 0.55);
-    scoreBg.strokeRoundedRect(20, 16, 238, 68, 16);
+    scoreBg.fillStyle(0x071429, 0.84);
+    scoreBg.fillRoundedRect(scoreX, topY, scoreW, barH, 16);
+    scoreBg.lineStyle(2, 0xffd166, 0.6);
+    scoreBg.strokeRoundedRect(scoreX, topY, scoreW, barH, 16);
 
-    const scoreLabel = s.add.text(36, 24, 'SCORE', {
+    const scoreLabel = s.add.text(scoreX + 16, topY + 8, 'SCORE', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '13px',
+      fontSize: '11px',
       fontStyle: 'bold',
-      color: '#bae6fd'
+      color: '#bae6fd',
+      letterSpacing: 1
     });
-    this.scoreText = s.add.text(36, 42, '0', {
+
+    this.bestScoreText = s.add.text(scoreX + scoreW - 14, topY + 8, 'BEST 0', {
+      fontFamily: 'Nunito, sans-serif',
+      fontSize: '11px',
+      fontStyle: 'bold',
+      color: '#fef08a'
+    }).setOrigin(1, 0);
+
+    this.scoreText = s.add.text(scoreX + 16, topY + (compact ? 25 : 27), '0', {
       fontFamily: 'Fredoka, sans-serif',
-      fontSize: '28px',
+      fontSize: compact ? '25px' : '29px',
       fontStyle: 'bold',
       color: '#ffd166'
     });
-    this.multiplierBadge = s.add.text(196, 44, '2X', {
+
+    this.multiplierBadge = s.add.text(scoreX + scoreW - 14, topY + (compact ? 30 : 32), '2X', {
       fontFamily: 'Fredoka, sans-serif',
-      fontSize: '18px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#ffffff',
       backgroundColor: '#10b981',
-      padding: { x: 8, y: 3 }
-    }).setVisible(false);
+      padding: { x: 8, y: 2 }
+    }).setOrigin(1, 0).setVisible(false);
 
+    // 2. Gifts Collected Card
+    const giftX = scoreX + scoreW + 12;
+    const giftW = compact ? 116 : 142;
     const giftBg = s.add.graphics();
-    giftBg.fillStyle(0x0b192e, 0.78);
-    giftBg.fillRoundedRect(272, 16, 152, 68, 16);
-    giftBg.lineStyle(2, 0x2ec4b6, 0.55);
-    giftBg.strokeRoundedRect(272, 16, 152, 68, 16);
+    giftBg.fillStyle(0x071429, 0.84);
+    giftBg.fillRoundedRect(giftX, topY, giftW, barH, 16);
+    giftBg.lineStyle(2, 0x2ec4b6, 0.58);
+    giftBg.strokeRoundedRect(giftX, topY, giftW, barH, 16);
 
-    const giftIcon = s.add.image(300, 50, 'gift-red').setScale(0.56);
-    const giftLabel = s.add.text(326, 24, 'GIFTS', {
+    const giftIcon = s.add.image(giftX + 26, topY + barH / 2, 'gift-red').setScale(compact ? 0.48 : 0.54);
+    const giftLabel = s.add.text(giftX + 48, topY + 8, 'GIFTS', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '13px',
+      fontSize: '11px',
       fontStyle: 'bold',
-      color: '#bae6fd'
+      color: '#a7f3d0',
+      letterSpacing: 1
     });
-    this.giftsText = s.add.text(326, 42, '0', {
+    this.giftsText = s.add.text(giftX + 48, topY + (compact ? 25 : 27), '0', {
       fontFamily: 'Fredoka, sans-serif',
-      fontSize: '26px',
+      fontSize: compact ? '24px' : '27px',
       fontStyle: 'bold',
       color: '#ffffff'
     });
 
-    const timerBg = s.add.graphics();
-    timerBg.fillStyle(0x0b192e, 0.82);
-    timerBg.fillRoundedRect(w / 2 - 125, 16, 250, 68, 16);
-    timerBg.lineStyle(2, 0xf8fafc, 0.35);
-    timerBg.strokeRoundedRect(w / 2 - 125, 16, 250, 68, 16);
+    // 3. Countdown Timer + Zone Card (Top-Center)
+    const timerW = compact ? 190 : 254;
+    const timerX = w / 2 - timerW / 2;
+    this.timerBg = s.add.graphics();
+    this.drawTimerFrame(timerX, topY, timerW, barH, 0xf8fafc, 0.35);
+    this.timerFrameGeom = { x: timerX, y: topY, w: timerW, h: barH };
 
-    this.timerText = s.add.text(w / 2, 39, '01:00', {
+    this.timerText = s.add.text(w / 2, topY + (compact ? 24 : 26), '01:00', {
       fontFamily: 'Fredoka, sans-serif',
-      fontSize: '30px',
+      fontSize: compact ? '26px' : '30px',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0.5);
 
-    this.zoneText = s.add.text(w / 2, 68, 'North Pole Outskirts', {
+    this.zoneText = s.add.text(w / 2, topY + barH - 14, 'North Pole Outskirts', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '13px',
+      fontSize: compact ? '11px' : '12px',
       fontStyle: 'bold',
       color: '#93c5fd'
     }).setOrigin(0.5);
 
-    const livesBg = s.add.graphics();
-    livesBg.fillStyle(0x0b192e, 0.78);
-    livesBg.fillRoundedRect(w - 382, 16, 166, 68, 16);
-    livesBg.lineStyle(2, 0xef233c, 0.55);
-    livesBg.strokeRoundedRect(w - 382, 16, 166, 68, 16);
+    // 4. Lives Card + Sound & Pause Buttons (Top-Right)
+    const btnRadius = 25;
+    const pauseX = w - 42;
+    const soundX = w - 102;
+    const livesW = compact ? 142 : 162;
+    const livesX = soundX - 38 - livesW;
 
-    const livesLabel = s.add.text(w - 299, 24, 'LIVES', {
+    const livesBg = s.add.graphics();
+    livesBg.fillStyle(0x071429, 0.84);
+    livesBg.fillRoundedRect(livesX, topY, livesW, barH, 16);
+    livesBg.lineStyle(2, 0xef233c, 0.58);
+    livesBg.strokeRoundedRect(livesX, topY, livesW, barH, 16);
+
+    const livesLabel = s.add.text(livesX + livesW / 2, topY + 8, 'LIVES', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '12px',
+      fontSize: '11px',
       fontStyle: 'bold',
-      color: '#fecdd3'
+      color: '#fecdd3',
+      letterSpacing: 1
     }).setOrigin(0.5, 0);
 
     this.hearts = [];
+    const heartStep = compact ? 38 : 44;
+    const firstHeartX = livesX + livesW / 2 - heartStep;
     for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
-      const h = s.add.image(w - 343 + i * 44, 58, 'ui-heart').setScale(0.95);
+      const h = s.add.image(firstHeartX + i * heartStep, topY + barH - 21, 'ui-heart')
+        .setScale(compact ? 0.86 : 0.94);
       this.hearts.push(h);
     }
 
-    this.touchToggleBtn = this.createIconButton(w - 176, 50, '🎮', () => this.toggleTouchControls());
-    this.soundBtn = this.createIconButton(w - 114, 50, this.getSoundIcon(), () => this.callbacks.onToggleSound());
-    this.pauseBtn = this.createIconButton(w - 52, 50, '⏸', () => this.callbacks.onTogglePause());
+    this.soundBtn = this.createIconButton(soundX, topY + barH / 2, btnRadius, this.getSoundIcon(), () => this.callbacks.onToggleSound());
+    this.pauseBtn = this.createIconButton(pauseX, topY + barH / 2, btnRadius, '⏸', () => this.callbacks.onTogglePause());
 
     this.container.add([
-      scoreBg, scoreLabel, this.scoreText, this.multiplierBadge,
+      scoreBg, scoreLabel, this.bestScoreText, this.scoreText, this.multiplierBadge,
       giftBg, giftIcon, giftLabel, this.giftsText,
-      timerBg, this.timerText, this.zoneText,
+      this.timerBg, this.timerText, this.zoneText,
       livesBg, livesLabel, ...this.hearts,
-      this.touchToggleBtn.bg, this.touchToggleBtn.label,
       this.soundBtn.bg, this.soundBtn.label,
       this.pauseBtn.bg, this.pauseBtn.label
     ]);
-    this.powerUpStartY = 96;
+    this.powerUpStartY = topY + barH + 14;
+  }
+
+  drawTimerFrame(x, y, w, h, strokeColor, alpha) {
+    this.timerBg.clear();
+    this.timerBg.fillStyle(0x071429, 0.86);
+    this.timerBg.fillRoundedRect(x, y, w, h, 16);
+    this.timerBg.lineStyle(2, strokeColor, alpha);
+    this.timerBg.strokeRoundedRect(x, y, w, h, 16);
+  }
+
+  getTopExclusionY() {
+    return this.topExclusionY || 92;
   }
 
   getSoundIcon() {
@@ -233,10 +179,10 @@ export default class HUD {
     this.soundBtn.label.setText(this.getSoundIcon());
   }
 
-  createIconButton(x, y, text, onClick) {
+  createIconButton(x, y, radius, text, onClick) {
     const s = this.scene;
-    const bg = s.add.circle(x, y, 24, 0x0b192e, 0.85)
-      .setStrokeStyle(2, 0xffd166, 0.65)
+    const bg = s.add.circle(x, y, radius, 0x071429, 0.88)
+      .setStrokeStyle(2, 0xffd166, 0.72)
       .setInteractive({ useHandCursor: true });
 
     const label = s.add.text(x, y, text, {
@@ -246,15 +192,19 @@ export default class HUD {
     }).setOrigin(0.5);
 
     bg.on('pointerover', () => {
-      bg.setFillStyle(0x1d3557, 0.95);
+      bg.setFillStyle(0x1d3557, 0.96);
+      s.tweens.killTweensOf([bg, label]);
       s.tweens.add({ targets: [bg, label], scale: 1.08, duration: 90 });
     });
     bg.on('pointerout', () => {
-      bg.setFillStyle(0x0b192e, 0.85);
+      bg.setFillStyle(0x071429, 0.88);
+      s.tweens.killTweensOf([bg, label]);
       s.tweens.add({ targets: [bg, label], scale: 1, duration: 90 });
     });
     bg.on('pointerdown', (pointer, lx, ly, event) => {
       event?.stopPropagation();
+      s.tweens.killTweensOf([bg, label]);
+      s.tweens.add({ targets: [bg, label], scale: 0.92, duration: 65, yoyo: true });
       onClick();
     });
 
@@ -268,10 +218,10 @@ export default class HUD {
     Object.entries(POWERUP_CONFIG).forEach(([type, cfg]) => {
       const row = s.add.container(0, 0).setVisible(false);
       const bg = s.add.graphics();
-      bg.fillStyle(0x0b192e, 0.78);
-      bg.fillRoundedRect(0, 0, 200, 36, 10);
-      bg.lineStyle(1.5, cfg.color, 0.75);
-      bg.strokeRoundedRect(0, 0, 200, 36, 10);
+      bg.fillStyle(0x071429, 0.82);
+      bg.fillRoundedRect(0, 0, 206, 36, 10);
+      bg.lineStyle(1.5, cfg.color, 0.8);
+      bg.strokeRoundedRect(0, 0, 206, 36, 10);
 
       const icon = s.add.image(18, 18, cfg.key).setScale(0.42);
       const label = s.add.text(38, 5, cfg.label, {
@@ -281,9 +231,9 @@ export default class HUD {
         color: '#ffffff'
       });
 
-      const barBg = s.add.rectangle(38, 25, 146, 6, 0x1e293b).setOrigin(0, 0.5);
-      const barFill = s.add.rectangle(38, 25, 146, 6, cfg.color).setOrigin(0, 0.5);
-      const secText = s.add.text(188, 5, '0s', {
+      const barBg = s.add.rectangle(38, 25, 150, 6, 0x1e293b).setOrigin(0, 0.5);
+      const barFill = s.add.rectangle(38, 25, 150, 6, cfg.color).setOrigin(0, 0.5);
+      const secText = s.add.text(194, 5, '0s', {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -299,13 +249,13 @@ export default class HUD {
   buildZoneBanner() {
     const s = this.scene;
     const w = s.scale.width;
-    this.bannerContainer = s.add.container(w / 2, this.powerUpStartY + 52).setDepth(110).setAlpha(0);
+    this.bannerContainer = s.add.container(w / 2, this.powerUpStartY + 34).setDepth(110).setAlpha(0);
 
     const bw = Math.min(400, w - 40);
     const bg = s.add.graphics();
-    bg.fillStyle(0x9b0d1e, 0.88);
+    bg.fillStyle(0x9b0d1e, 0.92);
     bg.fillRoundedRect(-bw / 2, -22, bw, 44, 22);
-    bg.lineStyle(2, 0xffd166, 0.9);
+    bg.lineStyle(2, 0xffd166, 0.95);
     bg.strokeRoundedRect(-bw / 2, -22, bw, 44, 22);
 
     this.bannerText = s.add.text(0, 0, '', {
@@ -333,114 +283,36 @@ export default class HUD {
     });
   }
 
-  buildTouchControls() {
-    const s = this.scene;
-    const w = s.scale.width;
-    const h = s.scale.height;
-
-    const hasTouch =
-      s.sys.game.device.input.touch ||
-      'ontouchstart' in window ||
-      (navigator.maxTouchPoints || 0) > 0 ||
-      window.innerWidth <= 1024;
-
-    this.touchControlsVisible = hasTouch;
-    this.touchContainer = s.add.container(0, 0).setDepth(105).setVisible(this.touchControlsVisible);
-    this.activePadPointers = new Map();
-
-    const makePadBtn = (x, y, iconStr, subLabel, accentColor, onDown, onUp) => {
-      const radius = 48;
-      const circle = s.add.circle(x, y, radius, 0x0b192e, 0.72)
-        .setStrokeStyle(3, accentColor, 0.88)
-        .setInteractive();
-      const txt = s.add.text(x, y - 6, iconStr, {
-        fontFamily: 'Fredoka, sans-serif',
-        fontSize: '26px',
-        fontStyle: 'bold',
-        color: '#ffffff'
-      }).setOrigin(0.5);
-      const sub = s.add.text(x, y + 20, subLabel, {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#e2e8f0'
-      }).setOrigin(0.5);
-
-      const release = () => {
-        circle.setFillStyle(0x0b192e, 0.72);
-        circle.setScale(1);
-        onUp?.();
-      };
-
-      circle.on('pointerdown', (pointer, lx, ly, event) => {
-        event?.stopPropagation();
-        this.activePadPointers.set(pointer.id, release);
-        circle.setFillStyle(accentColor, 0.88);
-        circle.setScale(0.94);
-        onDown();
-      });
-
-      this.touchContainer.add([circle, txt, sub]);
-    };
-
-    const yPos = h - 76;
-    makePadBtn(78, yPos, '◀', 'LEFT', 0x38bdf8, () => { this.touchState.left = true; }, () => { this.touchState.left = false; });
-    makePadBtn(190, yPos, '▶', 'RIGHT', 0x38bdf8, () => { this.touchState.right = true; }, () => { this.touchState.right = false; });
-
-    makePadBtn(w - 190, yPos, '▼', 'SLIDE', 0xffd166, () => { this.touchState.slide = true; }, () => { this.touchState.slide = false; });
-    makePadBtn(w - 78, yPos, '▲', 'JUMP', 0xef233c, () => { this.callbacks.onTouchJump(); }, () => {});
-
-    this.onGlobalPointerUp = (pointer) => {
-      const releaseFn = this.activePadPointers.get(pointer.id);
-      if (releaseFn) {
-        releaseFn();
-        this.activePadPointers.delete(pointer.id);
-      }
-    };
-    s.input.on('pointerup', this.onGlobalPointerUp);
-    s.input.on('pointercancel', this.onGlobalPointerUp);
-
-    this.onTouchReveal = (pointer) => {
-      if (!this.touchControlsVisible && pointer.wasTouch) {
-        this.setTouchControlsVisible(true);
-      }
-    };
-    s.input.on('pointerdown', this.onTouchReveal);
-  }
-
-  setTouchControlsVisible(visible) {
-    this.touchControlsVisible = visible;
-    this.touchContainer.setVisible(visible);
-    if (!visible) {
-      this.touchState.left = false;
-      this.touchState.right = false;
-      this.touchState.slide = false;
-    }
-  }
-
-  toggleTouchControls() {
-    this.setTouchControlsVisible(!this.touchControlsVisible);
-  }
-
   destroy() {
-    if (this.scene?.input) {
-      this.scene.input.off('pointerup', this.onGlobalPointerUp);
-      this.scene.input.off('pointercancel', this.onGlobalPointerUp);
-      this.scene.input.off('pointerdown', this.onTouchReveal);
-    }
+    this.scene?.tweens?.killTweensOf(this.timerText);
     this.container?.destroy();
     this.powerUpContainer?.destroy();
     this.bannerContainer?.destroy();
-    this.touchContainer?.destroy();
   }
 
-  getTouchInput() {
-    return this.touchState;
-  }
+  update({ score, highScore = 0, gifts, lives, timeSeconds, zoneName, multiplier, activePowerUps }) {
+    if (score !== this.lastScore) {
+      this.scoreText.setText(score.toLocaleString());
+      if (this.lastScore >= 0 && score > this.lastScore) {
+        this.scene.tweens.killTweensOf(this.scoreText);
+        this.scoreText.setScale(1.16);
+        this.scene.tweens.add({ targets: this.scoreText, scale: 1, duration: 180, ease: 'Back.easeOut' });
+      }
+      this.lastScore = score;
+    }
 
-  update({ score, gifts, lives, timeSeconds, zoneName, multiplier, activePowerUps }) {
-    this.scoreText.setText(score.toLocaleString());
-    this.giftsText.setText(String(gifts));
+    this.bestScoreText.setText(`BEST ${highScore.toLocaleString()}`);
+
+    if (gifts !== this.lastGifts) {
+      this.giftsText.setText(String(gifts));
+      if (this.lastGifts >= 0 && gifts > this.lastGifts) {
+        this.scene.tweens.killTweensOf(this.giftsText);
+        this.giftsText.setScale(1.18);
+        this.scene.tweens.add({ targets: this.giftsText, scale: 1, duration: 180, ease: 'Back.easeOut' });
+      }
+      this.lastGifts = gifts;
+    }
+
     this.zoneText.setText(zoneName);
     this.multiplierBadge.setVisible(multiplier > 1);
 
@@ -448,17 +320,50 @@ export default class HUD {
     const secs = Math.floor(Math.max(0, timeSeconds) % 60);
     this.timerText.setText(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
 
+    const { x, y, w, h } = this.timerFrameGeom;
     if (timeSeconds <= 12) {
       this.timerText.setColor('#ff4d6d');
+      this.drawTimerFrame(x, y, w, h, 0xff4d6d, 0.92);
+      if (!this.lowTimeAlertActive) {
+        this.lowTimeAlertActive = true;
+        this.scene.tweens.add({
+          targets: this.timerText,
+          scale: 1.12,
+          duration: 320,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut'
+        });
+      }
     } else if (timeSeconds <= 25) {
       this.timerText.setColor('#ffd166');
+      this.drawTimerFrame(x, y, w, h, 0xffd166, 0.68);
+      if (this.lowTimeAlertActive) {
+        this.lowTimeAlertActive = false;
+        this.scene.tweens.killTweensOf(this.timerText);
+        this.timerText.setScale(1);
+      }
     } else {
       this.timerText.setColor('#ffffff');
+      this.drawTimerFrame(x, y, w, h, 0xf8fafc, 0.35);
+      if (this.lowTimeAlertActive) {
+        this.lowTimeAlertActive = false;
+        this.scene.tweens.killTweensOf(this.timerText);
+        this.timerText.setScale(1);
+      }
     }
 
     for (let i = 0; i < this.hearts.length; i++) {
-      this.hearts[i].setTexture(i < lives ? 'ui-heart' : 'ui-heart-empty');
+      const heart = this.hearts[i];
+      const filled = i < lives;
+      heart.setTexture(filled ? 'ui-heart' : 'ui-heart-empty');
+      if (lives < this.lastLives && i === lives) {
+        this.scene.tweens.killTweensOf(heart);
+        heart.setScale(1.25);
+        this.scene.tweens.add({ targets: heart, scale: 0.9, duration: 240, ease: 'Back.easeOut' });
+      }
     }
+    this.lastLives = lives;
 
     const activeMap = new Map(activePowerUps.map((p) => [p.type, p]));
     let rowIdx = 0;
@@ -467,7 +372,7 @@ export default class HUD {
       if (info) {
         ui.row.setVisible(true);
         ui.row.y = rowIdx * 42;
-        ui.barFill.width = Math.max(4, 146 * info.ratio);
+        ui.barFill.width = Math.max(4, 150 * info.ratio);
         ui.secText.setText(`${Math.ceil(info.remainingMs / 1000)}s`);
         rowIdx += 1;
       } else {

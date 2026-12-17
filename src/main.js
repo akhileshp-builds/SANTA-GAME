@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createPhaserConfig, computeResponsiveSize, STORAGE_KEYS } from './config/gameConfig.js';
+import OrientationManager from './systems/OrientationManager.js';
 import BootScene from './scenes/BootScene.js';
 import PreloadScene from './scenes/PreloadScene.js';
 import MainMenuScene from './scenes/MainMenuScene.js';
@@ -48,6 +49,13 @@ const syncGameSize = () => {
   phaserGame.scale.refresh();
 };
 
+const orientationManager = new OrientationManager({
+  onResize: syncGameSize,
+  onPauseChange: (shouldPause) => {
+    phaserGame?.events?.emit('orientation-pause', shouldPause);
+  }
+});
+
 const destroyPhaserGame = () => {
   if (!phaserGame) return;
   try {
@@ -62,6 +70,8 @@ const destroyPhaserGame = () => {
 };
 
 const showHub = () => {
+  orientationManager.setSessionActive(false);
+  orientationManager.unlockOrientation();
   destroyPhaserGame();
   skyRunFrame.src = 'about:blank';
 
@@ -88,6 +98,8 @@ const launchAdventure = () => {
   backBtn.classList.remove('hidden');
   activeMode = 'adventure';
 
+  orientationManager.setSessionActive(true);
+
   const vp0 = getViewportSize();
   const initialLogical = computeResponsiveSize(vp0.w, vp0.h);
   const config = createPhaserConfig(
@@ -98,6 +110,7 @@ const launchAdventure = () => {
   config.scale.mode = Phaser.Scale.FIT;
 
   phaserGame = new Phaser.Game(config);
+  phaserGame.registry.set('orientationManager', orientationManager);
   window.focus();
 };
 
