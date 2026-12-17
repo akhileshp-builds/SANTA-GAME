@@ -61,14 +61,14 @@ export default class Obstacle extends Phaser.Physics.Arcade.Sprite {
     this.smashed = false;
   }
 
-  spawn(x, typeKey) {
+  spawn(x, typeKey, groundY = GROUND_Y) {
     const cfg = OBSTACLE_TYPES[typeKey] || OBSTACLE_TYPES.SNOWMAN;
     this.obstacleKind = typeKey;
     this.smashed = false;
 
     this.setTexture(cfg.texture);
     this.setOrigin(0.5, cfg.originY);
-    this.setPosition(x, GROUND_Y + cfg.groundOffset);
+    this.setPosition(x, groundY + cfg.groundOffset);
     this.setActive(true);
     this.setVisible(true);
     this.setRotation(0);

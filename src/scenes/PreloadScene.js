@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT } from '../config/gameConfig.js';
 
 /**
  * Loads all visual and audio assets while showing a festive loading progress bar.
@@ -67,27 +66,31 @@ export default class PreloadScene extends Phaser.Scene {
   }
 
   createLoadingUI() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+
     const bg = this.add.graphics();
     bg.fillGradientStyle(0x071324, 0x071324, 0x153256, 0x153256, 1);
-    bg.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    bg.fillRect(0, 0, w, h);
 
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 78, "Santa's Christmas Adventure", {
+    this.add.text(w / 2, h / 2 - 78, "Santa's Christmas\nAdventure", {
       fontFamily: 'Mountains of Christmas, Fredoka, Georgia, serif',
-      fontSize: '46px',
+      fontSize: w < 760 ? '42px' : '48px',
       fontStyle: 'bold',
-      color: '#ffd166'
+      color: '#ffd166',
+      align: 'center'
     }).setOrigin(0.5);
 
-    this.statusText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22, 'Packing the Sleigh... 0%', {
+    this.statusText = this.add.text(w / 2, h / 2 - 12, 'Packing the Sleigh... 0%', {
       fontFamily: 'Nunito, Segoe UI, sans-serif',
       fontSize: '18px',
       color: '#bae6fd'
     }).setOrigin(0.5);
 
-    const barW = 420;
+    const barW = Math.min(420, w - 72);
     const barH = 22;
-    const barX = GAME_WIDTH / 2 - barW / 2;
-    const barY = GAME_HEIGHT / 2 + 18;
+    const barX = w / 2 - barW / 2;
+    const barY = h / 2 + 24;
 
     const frame = this.add.graphics();
     frame.fillStyle(0x0b192e, 0.9);

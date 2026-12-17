@@ -1,76 +1,44 @@
 import Phaser from 'phaser';
-import { createPhaserConfig } from './config/gameConfig.js';
+import { createPhaserConfig, computeResponsiveSize } from './config/gameConfig.js';
 import BootScene from './scenes/BootScene.js';
 import PreloadScene from './scenes/PreloadScene.js';
 import MainMenuScene from './scenes/MainMenuScene.js';
 import GameScene from './scenes/GameScene.js';
 import GameOverScene from './scenes/GameOverScene.js';
 
-// Shared state for the HTML portrait mobile controller deck
-window.__mobileDeckInput = {
-  left: false,
-  right: false,
-  slide: false,
-  jumpQueued: false
-};
+const getViewportSize = () => ({
+  w: window.innerWidth || document.documentElement.clientWidth || 1280,
+  h: window.innerHeight || document.documentElement.clientHeight || 720
+});
 
-const setupMobileDeck = () => {
-  const deck = document.getElementById('mobile-deck');
-  if (!deck) return;
+const vp0 = getViewportSize();
+const initialLogical = computeResponsiveSize(vp0.w, vp0.h);
 
-  const activePointers = new Map();
-  const buttons = deck.querySelectorAll('.deck-btn');
+const config = createPhaserConfig(
+  Phaser,
+  [BootScene, PreloadScene, MainMenuScene, GameScene, GameOverScene],
+  initialLogical
+);
 
-  buttons.forEach((btn) => {
-    const action = btn.dataset.action;
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      btn.classList.add('is-active');
-      activePointers.set(e.pointerId, { btn, action });
-      if (action === 'jump') {
-        window.__mobileDeckInput.jumpQueued = true;
-      } else {
-        window.__mobileDeckInput[action] = true;
-      }
-    });
-  });
-
-  const releasePointer = (e) => {
-    const info = activePointers.get(e.pointerId);
-    if (!info) return;
-    info.btn.classList.remove('is-active');
-    if (info.action !== 'jump') {
-      window.__mobileDeckInput[info.action] = false;
-    }
-    activePointers.delete(e.pointerId);
-  };
-
-  window.addEventListener('pointerup', releasePointer);
-  window.addEventListener('pointercancel', releasePointer);
-};
-
-setupMobileDeck();
-
-const config = createPhaserConfig(Phaser, [
-  BootScene,
-  PreloadScene,
-  MainMenuScene,
-  GameScene,
-  GameOverScene
-]);
+// Use Phaser.Scale.NONE/FIT with setGameSize matching exact viewport aspect ratio,
+// combined with CSS width:100% height:100% so canvas ALWAYS fills 100% of screen!
+config.scale.mode = Phaser.Scale.FIT;
 
 const game = new Phaser.Game(config);
 
-// Keep responsive Phaser scale synchronized on viewport/orientation changes
-const handleResize = () => {
-  if (game && game.scale) {
-    game.scale.refresh();
+const syncGameSize = () => {
+  if (!game || !game.scale) return;
+  const { w, h } = getViewportSize();
+  const next = computeResponsiveSize(w, h);
+  if (game.scale.width !== next.width || game.scale.height !== next.height) {
+    game.scale.setGameSize(next.width, next.height);
   }
+  game.scale.refresh();
 };
 
-window.addEventListener('resize', handleResize);
+window.addEventListener('resize', syncGameSize);
 window.addEventListener('orientationchange', () => {
-  setTimeout(handleResize, 120);
+  setTimeout(syncGameSize, 140);
 });
 
 // Prevent arrow keys & spacebar from scrolling the browser page during gameplay

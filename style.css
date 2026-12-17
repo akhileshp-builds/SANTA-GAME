@@ -1,9 +1,5 @@
 :root {
   --bg-night: #040b18;
-  --bg-aurora: #0f2744;
-  --gold: #ffd166;
-  --red: #ef233c;
-  --ice: #bae6fd;
 }
 
 *,
@@ -16,7 +12,9 @@
 }
 
 html,
-body {
+body,
+#app-shell,
+#game-container {
   width: 100%;
   height: 100dvh;
   overflow: hidden;
@@ -24,160 +22,12 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  background: radial-gradient(circle at 50% 20%, var(--bg-aurora) 0%, var(--bg-night) 75%);
+  background: var(--bg-night);
   font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
-}
-
-#app-shell {
-  width: 100%;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-
-#portrait-banner {
-  display: none;
-}
-
-#game-frame {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#game-container {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #game-container canvas {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 12px;
-  box-shadow:
-    0 22px 60px rgba(0, 0, 0, 0.65),
-    0 0 0 2px rgba(255, 209, 102, 0.22);
-}
-
-#mobile-deck {
-  display: none;
-}
-
-@media (max-width: 960px) {
-  #game-container canvas {
-    border-radius: 0;
-    box-shadow: none;
-  }
-}
-
-/* Portrait phone layout: canvas cleanly in upper area, festive gamepad below */
-@media (max-width: 900px) and (orientation: portrait) {
-  #app-shell {
-    justify-content: space-between;
-    padding-top: max(8px, env(safe-area-inset-top));
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
-    gap: 10px;
-  }
-
-  #portrait-banner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(11, 25, 46, 0.85);
-    border: 1px solid rgba(186, 230, 253, 0.35);
-    color: #bae6fd;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    flex: 0 0 auto;
-  }
-
-  #game-frame {
-    flex: 1 1 auto;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #game-container canvas {
-    border-top: 1px solid rgba(255, 209, 102, 0.25);
-    border-bottom: 1px solid rgba(255, 209, 102, 0.25);
-  }
-
-  #mobile-deck {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 520px;
-    padding: 8px 16px 6px;
-    gap: 12px;
-    flex: 0 0 auto;
-  }
-
-  .deck-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .deck-btn {
-    width: 74px;
-    height: 74px;
-    border-radius: 50%;
-    border: 2.5px solid #7dd3fc;
-    background: radial-gradient(circle at 35% 30%, #1d3557, #0b192e);
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    cursor: pointer;
-    touch-action: none;
-    transition: transform 0.08s ease, filter 0.08s ease;
-  }
-
-  .deck-btn.deck-slide {
-    border-color: #ffd166;
-  }
-
-  .deck-btn.deck-jump {
-    width: 82px;
-    height: 82px;
-    border-color: #ffd166;
-    background: radial-gradient(circle at 35% 30%, #ef233c, #9b0d1e);
-  }
-
-  .deck-btn.is-active,
-  .deck-btn:active {
-    transform: scale(0.92);
-    filter: brightness(1.22);
-  }
-
-  .deck-icon {
-    font-family: 'Fredoka', sans-serif;
-    font-size: 22px;
-    line-height: 1;
-  }
-
-  .deck-lbl {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    color: #e2e8f0;
-  }
+  width: 100% !important;
+  height: 100% !important;
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import Gift, { COLLECTIBLE_TYPES } from '../entities/Gift.js';
 import Obstacle from '../entities/Obstacle.js';
 import PowerUp from '../entities/PowerUp.js';
-import { GAME_WIDTH, GROUND_Y, POWERUP_CONFIG } from '../config/gameConfig.js';
+import { getGroundY, POWERUP_CONFIG } from '../config/gameConfig.js';
 
 /**
  * Manages object-pooled spawning of obstacles, gift arcs, coin trails,
@@ -65,9 +65,10 @@ export default class SpawnManager {
   }
 
   spawnObstacle(x, typeKey) {
-    const obs = this.obstaclesGroup.get(x, GROUND_Y, 'obs-snowman');
+    const groundY = getGroundY(this.scene.scale.height);
+    const obs = this.obstaclesGroup.get(x, groundY, 'obs-snowman');
     if (!obs) return null;
-    obs.spawn(x, typeKey);
+    obs.spawn(x, typeKey, groundY);
     return obs;
   }
 
@@ -113,22 +114,25 @@ export default class SpawnManager {
     this.powerUpCooldownMs -= deltaMs;
     this.timeBellCooldownMs -= deltaMs;
 
+    const w = this.scene.scale.width;
+    const groundY = getGroundY(this.scene.scale.height);
+
     if (this.nextPatternTimerMs <= 0) {
-      this.spawnPattern(zoneIndex);
+      this.spawnPattern(zoneIndex, w, groundY);
       this.nextPatternTimerMs = Phaser.Math.Between(zone.spawnMinMs, zone.spawnMaxMs);
     }
 
     if (this.powerUpCooldownMs <= 0) {
       const types = Object.keys(POWERUP_CONFIG);
       const chosen = Phaser.Utils.Array.GetRandom(types);
-      const y = Phaser.Math.Between(GROUND_Y - 220, GROUND_Y - 125);
-      this.spawnPowerUp(GAME_WIDTH + 110, y, chosen);
+      const y = Phaser.Math.Between(groundY - 220, groundY - 125);
+      this.spawnPowerUp(w + 110, y, chosen);
       this.powerUpCooldownMs = Phaser.Math.Between(9500, 14500);
     }
 
     if (this.timeBellCooldownMs <= 0) {
-      const bellY = Phaser.Math.Between(GROUND_Y - 210, GROUND_Y - 115);
-      this.spawnGiftOrCoin(GAME_WIDTH + 150, bellY, COLLECTIBLE_TYPES.TIME_BELL);
+      const bellY = Phaser.Math.Between(groundY - 210, groundY - 115);
+      this.spawnGiftOrCoin(w + 150, bellY, COLLECTIBLE_TYPES.TIME_BELL);
       // Spawn slightly more often when the countdown clock is low
       this.timeBellCooldownMs = timeRemainingSec <= 22
         ? Phaser.Math.Between(7500, 10500)
@@ -136,8 +140,8 @@ export default class SpawnManager {
     }
   }
 
-  spawnPattern(zoneIndex) {
-    const startX = GAME_WIDTH + 90;
+  spawnPattern(zoneIndex, screenW, groundY) {
+    const startX = screenW + 90;
     const roll = Math.random();
 
     if (roll < 0.30) {
@@ -149,18 +153,18 @@ export default class SpawnManager {
       this.spawnObstacle(startX, obsKey);
 
       const peakHeight = obsKey === 'TREE' ? 185 : 145;
-      this.spawnGiftOrCoin(startX - 78, GROUND_Y - 82, COLLECTIBLE_TYPES.COIN);
-      this.spawnGiftOrCoin(startX, GROUND_Y - peakHeight, this.randomGiftType());
-      this.spawnGiftOrCoin(startX + 78, GROUND_Y - 82, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX - 78, groundY - 82, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX, groundY - peakHeight, this.randomGiftType());
+      this.spawnGiftOrCoin(startX + 78, groundY - 82, COLLECTIBLE_TYPES.COIN);
     } else if (roll < 0.50) {
       // Pattern 2: High hanging icicles + low slide coin/gift line
       this.spawnObstacle(startX, 'ICICLE_HIGH');
-      this.spawnGiftOrCoin(startX - 70, GROUND_Y - 30, COLLECTIBLE_TYPES.COIN);
-      this.spawnGiftOrCoin(startX, GROUND_Y - 30, this.randomGiftType());
-      this.spawnGiftOrCoin(startX + 70, GROUND_Y - 30, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX - 70, groundY - 30, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX, groundY - 30, this.randomGiftType());
+      this.spawnGiftOrCoin(startX + 70, groundY - 30, COLLECTIBLE_TYPES.COIN);
     } else if (roll < 0.74) {
       // Pattern 3: Festive gift wave (rewarding run-and-jump trail)
-      const baseH = Phaser.Math.Between(GROUND_Y - 170, GROUND_Y - 85);
+      const baseH = Phaser.Math.Between(groundY - 170, groundY - 85);
       for (let i = 0; i < 5; i++) {
         const yOffset = Math.sin(i * 0.9) * 45;
         const type = i === 2 || i === 4 ? this.randomGiftType() : COLLECTIBLE_TYPES.COIN;
@@ -173,15 +177,15 @@ export default class SpawnManager {
       const gap = Math.max(330, 410 - zoneIndex * 18);
 
       this.spawnObstacle(startX, Phaser.Utils.Array.GetRandom(firstChoices));
-      this.spawnGiftOrCoin(startX + gap * 0.5, GROUND_Y - 75, this.randomGiftType());
+      this.spawnGiftOrCoin(startX + gap * 0.5, groundY - 75, this.randomGiftType());
       this.spawnObstacle(startX + gap, Phaser.Utils.Array.GetRandom(secondChoices));
       this.nextPatternTimerMs += 380;
     } else {
       // Pattern 5: Double-jump high golden gift cluster over tall tree
       this.spawnObstacle(startX, 'TREE');
-      this.spawnGiftOrCoin(startX - 45, GROUND_Y - 175, COLLECTIBLE_TYPES.COIN);
-      this.spawnGiftOrCoin(startX, GROUND_Y - 225, COLLECTIBLE_TYPES.GIFT_GOLD);
-      this.spawnGiftOrCoin(startX + 45, GROUND_Y - 175, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX - 45, groundY - 175, COLLECTIBLE_TYPES.COIN);
+      this.spawnGiftOrCoin(startX, groundY - 225, COLLECTIBLE_TYPES.GIFT_GOLD);
+      this.spawnGiftOrCoin(startX + 45, groundY - 175, COLLECTIBLE_TYPES.COIN);
     }
   }
 }

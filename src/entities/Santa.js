@@ -130,15 +130,16 @@ export default class Santa extends Phaser.Physics.Arcade.Sprite {
   }
 
   updateControls(moveX, wantsSlide, deltaSeconds, now) {
-    // Horizontal positioning within playfield
+    // Horizontal positioning within responsive playfield
     if (!this.isHurt) {
       const speed = this.hasPowerUp('speed', now)
         ? GAMEPLAY.SANTA_MOVE_SPEED * 1.18
         : GAMEPLAY.SANTA_MOVE_SPEED;
+      const maxX = Math.max(280, this.scene.scale.width * 0.74);
       this.x = Phaser.Math.Clamp(
         this.x + moveX * speed * deltaSeconds,
         GAMEPLAY.SANTA_MIN_X,
-        GAMEPLAY.SANTA_MAX_X
+        maxX
       );
     }
 

@@ -17,7 +17,7 @@ export const GAMEPLAY = {
   MAX_SCROLL_SPEED: 760,
   SPEED_BOOST_MULTIPLIER: 1.45,
   SANTA_START_X: 250,
-  SANTA_MIN_X: 95,
+  SANTA_MIN_X: 74,
   SANTA_MAX_X: 940,
   SANTA_MOVE_SPEED: 430,
   SANTA_JUMP_VELOCITY: -775,
@@ -80,18 +80,46 @@ export const COLORS = {
   WHITE: '#f8fafc'
 };
 
-export function createPhaserConfig(Phaser, scenes) {
+/**
+ * Computes a logical canvas resolution matching the exact viewport aspect ratio
+ * so the game fills 100% of any desktop, tablet, or portrait/landscape mobile screen.
+ */
+export function computeResponsiveSize(viewportW, viewportH) {
+  const safeW = Math.max(320, viewportW || 1280);
+  const safeH = Math.max(320, viewportH || 720);
+  const aspect = safeW / safeH;
+
+  if (aspect >= 1.15) {
+    // Landscape / Desktop: keep crisp 720p vertical world, expand width to fill screen
+    const height = 720;
+    const width = Math.max(820, Math.round(height * aspect));
+    return { width, height, isPortrait: false };
+  }
+
+  // Portrait / Narrow Mobile: keep 640px wide runway, expand height to fill screen
+  const width = 640;
+  const height = Math.max(640, Math.round(width / aspect));
+  return { width, height, isPortrait: true };
+}
+
+export function getGroundY(sceneHeight) {
+  const isPortrait = sceneHeight > 780;
+  return sceneHeight - (isPortrait ? 155 : 108);
+}
+
+export function createPhaserConfig(Phaser, scenes, initialSize) {
+  const size = initialSize || { width: GAME_WIDTH, height: GAME_HEIGHT };
   return {
     type: Phaser.AUTO,
     parent: 'game-container',
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    width: size.width,
+    height: size.height,
     backgroundColor: '#071324',
     scale: {
-      mode: Phaser.Scale.FIT,
+      mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.NO_CENTER,
-      width: GAME_WIDTH,
-      height: GAME_HEIGHT
+      width: size.width,
+      height: size.height
     },
     physics: {
       default: 'arcade',

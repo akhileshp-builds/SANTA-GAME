@@ -1,10 +1,8 @@
-import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, GAMEPLAY, POWERUP_CONFIG } from '../config/gameConfig.js';
+import { GAMEPLAY, POWERUP_CONFIG } from '../config/gameConfig.js';
 
 /**
- * Separates in-game UI rendering and state display from core gameplay physics.
- * Displays score, gifts collected, remaining lives, countdown timer, zone banner,
- * active power-up bars, pause/sound buttons, and responsive mobile touch controls.
+ * Responsive HUD supporting both narrow portrait phones (2-row header)
+ * and widescreen landscape/desktop (single-row header), plus multi-touch pads.
  */
 export default class HUD {
   constructor(scene, callbacks) {
@@ -22,8 +20,109 @@ export default class HUD {
 
   buildTopBar() {
     const s = this.scene;
+    const w = s.scale.width;
+    const isNarrow = w < 960;
 
-    // Score card (Top-Left)
+    if (isNarrow) {
+      // Portrait / Narrow 2-row layout (fits 640px width cleanly with zero overlap)
+      const scoreBg = s.add.graphics();
+      scoreBg.fillStyle(0x0b192e, 0.8);
+      scoreBg.fillRoundedRect(14, 14, 210, 62, 14);
+      scoreBg.lineStyle(2, 0xffd166, 0.55);
+      scoreBg.strokeRoundedRect(14, 14, 210, 62, 14);
+
+      const scoreLabel = s.add.text(28, 20, 'SCORE', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#bae6fd'
+      });
+      this.scoreText = s.add.text(28, 35, '0', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#ffd166'
+      });
+      this.multiplierBadge = s.add.text(170, 38, '2X', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        backgroundColor: '#10b981',
+        padding: { x: 7, y: 2 }
+      }).setVisible(false);
+
+      // Center Timer
+      const timerBg = s.add.graphics();
+      timerBg.fillStyle(0x0b192e, 0.84);
+      timerBg.fillRoundedRect(w / 2 - 84, 14, 168, 62, 14);
+      timerBg.lineStyle(2, 0xf8fafc, 0.35);
+      timerBg.strokeRoundedRect(w / 2 - 84, 14, 168, 62, 14);
+
+      this.timerText = s.add.text(w / 2, 34, '01:00', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '27px',
+        fontStyle: 'bold',
+        color: '#ffffff'
+      }).setOrigin(0.5);
+      this.zoneText = s.add.text(w / 2, 59, 'North Pole', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#93c5fd'
+      }).setOrigin(0.5);
+
+      // Top-Right Action Buttons
+      this.touchToggleBtn = this.createIconButton(w - 154, 45, '🎮', () => this.toggleTouchControls());
+      this.soundBtn = this.createIconButton(w - 96, 45, this.getSoundIcon(), () => this.callbacks.onToggleSound());
+      this.pauseBtn = this.createIconButton(w - 38, 45, '⏸', () => this.callbacks.onTogglePause());
+
+      // Row 2: Gifts (left) & Lives (right)
+      const giftBg = s.add.graphics();
+      giftBg.fillStyle(0x0b192e, 0.78);
+      giftBg.fillRoundedRect(14, 84, 148, 46, 12);
+      giftBg.lineStyle(1.5, 0x2ec4b6, 0.55);
+      giftBg.strokeRoundedRect(14, 84, 148, 46, 12);
+      const giftIcon = s.add.image(38, 107, 'gift-red').setScale(0.45);
+      const giftLabel = s.add.text(60, 90, 'GIFTS', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#bae6fd'
+      });
+      this.giftsText = s.add.text(60, 103, '0', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#ffffff'
+      });
+
+      const livesBg = s.add.graphics();
+      livesBg.fillStyle(0x0b192e, 0.78);
+      livesBg.fillRoundedRect(w - 166, 84, 152, 46, 12);
+      livesBg.lineStyle(1.5, 0xef233c, 0.55);
+      livesBg.strokeRoundedRect(w - 166, 84, 152, 46, 12);
+
+      this.hearts = [];
+      for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
+        const h = s.add.image(w - 134 + i * 44, 107, 'ui-heart').setScale(0.88);
+        this.hearts.push(h);
+      }
+
+      this.container.add([
+        scoreBg, scoreLabel, this.scoreText, this.multiplierBadge,
+        timerBg, this.timerText, this.zoneText,
+        this.touchToggleBtn.bg, this.touchToggleBtn.label,
+        this.soundBtn.bg, this.soundBtn.label,
+        this.pauseBtn.bg, this.pauseBtn.label,
+        giftBg, giftIcon, giftLabel, this.giftsText,
+        livesBg, ...this.hearts
+      ]);
+      this.powerUpStartY = 142;
+      return;
+    }
+
+    // Wide / Landscape single-row layout
     const scoreBg = s.add.graphics();
     scoreBg.fillStyle(0x0b192e, 0.78);
     scoreBg.fillRoundedRect(20, 16, 238, 68, 16);
@@ -31,19 +130,17 @@ export default class HUD {
     scoreBg.strokeRoundedRect(20, 16, 238, 68, 16);
 
     const scoreLabel = s.add.text(36, 24, 'SCORE', {
-      fontFamily: 'Nunito, Segoe UI, sans-serif',
+      fontFamily: 'Nunito, sans-serif',
       fontSize: '13px',
       fontStyle: 'bold',
       color: '#bae6fd'
     });
-
     this.scoreText = s.add.text(36, 42, '0', {
-      fontFamily: 'Fredoka, Nunito, sans-serif',
+      fontFamily: 'Fredoka, sans-serif',
       fontSize: '28px',
       fontStyle: 'bold',
       color: '#ffd166'
     });
-
     this.multiplierBadge = s.add.text(196, 44, '2X', {
       fontFamily: 'Fredoka, sans-serif',
       fontSize: '18px',
@@ -53,7 +150,6 @@ export default class HUD {
       padding: { x: 8, y: 3 }
     }).setVisible(false);
 
-    // Gifts card
     const giftBg = s.add.graphics();
     giftBg.fillStyle(0x0b192e, 0.78);
     giftBg.fillRoundedRect(272, 16, 152, 68, 16);
@@ -74,35 +170,33 @@ export default class HUD {
       color: '#ffffff'
     });
 
-    // Center Countdown & Zone card
     const timerBg = s.add.graphics();
     timerBg.fillStyle(0x0b192e, 0.82);
-    timerBg.fillRoundedRect(GAME_WIDTH / 2 - 125, 16, 250, 68, 16);
+    timerBg.fillRoundedRect(w / 2 - 125, 16, 250, 68, 16);
     timerBg.lineStyle(2, 0xf8fafc, 0.35);
-    timerBg.strokeRoundedRect(GAME_WIDTH / 2 - 125, 16, 250, 68, 16);
+    timerBg.strokeRoundedRect(w / 2 - 125, 16, 250, 68, 16);
 
-    this.timerText = s.add.text(GAME_WIDTH / 2, 39, '01:00', {
+    this.timerText = s.add.text(w / 2, 39, '01:00', {
       fontFamily: 'Fredoka, sans-serif',
       fontSize: '30px',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0.5);
 
-    this.zoneText = s.add.text(GAME_WIDTH / 2, 68, 'North Pole Outskirts', {
+    this.zoneText = s.add.text(w / 2, 68, 'North Pole Outskirts', {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '13px',
       fontStyle: 'bold',
       color: '#93c5fd'
     }).setOrigin(0.5);
 
-    // Lives card (Top-Right before buttons)
     const livesBg = s.add.graphics();
     livesBg.fillStyle(0x0b192e, 0.78);
-    livesBg.fillRoundedRect(GAME_WIDTH - 382, 16, 166, 68, 16);
+    livesBg.fillRoundedRect(w - 382, 16, 166, 68, 16);
     livesBg.lineStyle(2, 0xef233c, 0.55);
-    livesBg.strokeRoundedRect(GAME_WIDTH - 382, 16, 166, 68, 16);
+    livesBg.strokeRoundedRect(w - 382, 16, 166, 68, 16);
 
-    const livesLabel = s.add.text(GAME_WIDTH - 299, 24, 'LIVES', {
+    const livesLabel = s.add.text(w - 299, 24, 'LIVES', {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '12px',
       fontStyle: 'bold',
@@ -111,20 +205,13 @@ export default class HUD {
 
     this.hearts = [];
     for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
-      const h = s.add.image(GAME_WIDTH - 343 + i * 44, 58, 'ui-heart').setScale(0.95);
+      const h = s.add.image(w - 343 + i * 44, 58, 'ui-heart').setScale(0.95);
       this.hearts.push(h);
     }
 
-    // Touch-pad toggle, Sound & Pause Buttons (Top-Right)
-    this.touchToggleBtn = this.createIconButton(GAME_WIDTH - 176, 50, '🎮', () => {
-      this.toggleTouchControls();
-    });
-    this.soundBtn = this.createIconButton(GAME_WIDTH - 114, 50, this.getSoundIcon(), () => {
-      this.callbacks.onToggleSound();
-    });
-    this.pauseBtn = this.createIconButton(GAME_WIDTH - 52, 50, '⏸', () => {
-      this.callbacks.onTogglePause();
-    });
+    this.touchToggleBtn = this.createIconButton(w - 176, 50, '🎮', () => this.toggleTouchControls());
+    this.soundBtn = this.createIconButton(w - 114, 50, this.getSoundIcon(), () => this.callbacks.onToggleSound());
+    this.pauseBtn = this.createIconButton(w - 52, 50, '⏸', () => this.callbacks.onTogglePause());
 
     this.container.add([
       scoreBg, scoreLabel, this.scoreText, this.multiplierBadge,
@@ -135,6 +222,7 @@ export default class HUD {
       this.soundBtn.bg, this.soundBtn.label,
       this.pauseBtn.bg, this.pauseBtn.label
     ]);
+    this.powerUpStartY = 96;
   }
 
   getSoundIcon() {
@@ -147,7 +235,7 @@ export default class HUD {
 
   createIconButton(x, y, text, onClick) {
     const s = this.scene;
-    const bg = s.add.circle(x, y, 26, 0x0b192e, 0.85)
+    const bg = s.add.circle(x, y, 24, 0x0b192e, 0.85)
       .setStrokeStyle(2, 0xffd166, 0.65)
       .setInteractive({ useHandCursor: true });
 
@@ -175,27 +263,27 @@ export default class HUD {
 
   buildPowerUpPanel() {
     const s = this.scene;
-    this.powerUpContainer = s.add.container(20, 96).setDepth(100);
+    this.powerUpContainer = s.add.container(16, this.powerUpStartY).setDepth(100);
 
     Object.entries(POWERUP_CONFIG).forEach(([type, cfg]) => {
       const row = s.add.container(0, 0).setVisible(false);
       const bg = s.add.graphics();
       bg.fillStyle(0x0b192e, 0.78);
-      bg.fillRoundedRect(0, 0, 210, 38, 10);
+      bg.fillRoundedRect(0, 0, 200, 36, 10);
       bg.lineStyle(1.5, cfg.color, 0.75);
-      bg.strokeRoundedRect(0, 0, 210, 38, 10);
+      bg.strokeRoundedRect(0, 0, 200, 36, 10);
 
-      const icon = s.add.image(20, 19, cfg.key).setScale(0.45);
-      const label = s.add.text(40, 6, cfg.label, {
+      const icon = s.add.image(18, 18, cfg.key).setScale(0.42);
+      const label = s.add.text(38, 5, cfg.label, {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
         color: '#ffffff'
       });
 
-      const barBg = s.add.rectangle(40, 26, 155, 7, 0x1e293b).setOrigin(0, 0.5);
-      const barFill = s.add.rectangle(40, 26, 155, 7, cfg.color).setOrigin(0, 0.5);
-      const secText = s.add.text(198, 6, '0s', {
+      const barBg = s.add.rectangle(38, 25, 146, 6, 0x1e293b).setOrigin(0, 0.5);
+      const barFill = s.add.rectangle(38, 25, 146, 6, cfg.color).setOrigin(0, 0.5);
+      const secText = s.add.text(188, 5, '0s', {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -210,17 +298,19 @@ export default class HUD {
 
   buildZoneBanner() {
     const s = this.scene;
-    this.bannerContainer = s.add.container(GAME_WIDTH / 2, 138).setDepth(110).setAlpha(0);
+    const w = s.scale.width;
+    this.bannerContainer = s.add.container(w / 2, this.powerUpStartY + 52).setDepth(110).setAlpha(0);
 
+    const bw = Math.min(400, w - 40);
     const bg = s.add.graphics();
     bg.fillStyle(0x9b0d1e, 0.88);
-    bg.fillRoundedRect(-210, -24, 420, 48, 24);
+    bg.fillRoundedRect(-bw / 2, -22, bw, 44, 22);
     bg.lineStyle(2, 0xffd166, 0.9);
-    bg.strokeRoundedRect(-210, -24, 420, 48, 24);
+    bg.strokeRoundedRect(-bw / 2, -22, bw, 44, 22);
 
     this.bannerText = s.add.text(0, 0, '', {
       fontFamily: 'Fredoka, sans-serif',
-      fontSize: '21px',
+      fontSize: '20px',
       fontStyle: 'bold',
       color: '#ffd166'
     }).setOrigin(0.5);
@@ -245,31 +335,23 @@ export default class HUD {
 
   buildTouchControls() {
     const s = this.scene;
-    const isPortraitDeckActive = () => window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+    const w = s.scale.width;
+    const h = s.scale.height;
+
     const hasTouch =
       s.sys.game.device.input.touch ||
       'ontouchstart' in window ||
       (navigator.maxTouchPoints || 0) > 0 ||
       window.innerWidth <= 1024;
 
-    this.touchControlsVisible = hasTouch && !isPortraitDeckActive();
+    this.touchControlsVisible = hasTouch;
     this.touchContainer = s.add.container(0, 0).setDepth(105).setVisible(this.touchControlsVisible);
     this.activePadPointers = new Map();
 
-    // Update visibility automatically when rotating between portrait & landscape
-    this.onOrientationResize = () => {
-      if (isPortraitDeckActive()) {
-        this.setTouchControlsVisible(false);
-      } else if (hasTouch) {
-        this.setTouchControlsVisible(true);
-      }
-    };
-    window.addEventListener('resize', this.onOrientationResize);
-
     const makePadBtn = (x, y, iconStr, subLabel, accentColor, onDown, onUp) => {
       const radius = 48;
-      const circle = s.add.circle(x, y, radius, 0x0b192e, 0.66)
-        .setStrokeStyle(3, accentColor, 0.85)
+      const circle = s.add.circle(x, y, radius, 0x0b192e, 0.72)
+        .setStrokeStyle(3, accentColor, 0.88)
         .setInteractive();
       const txt = s.add.text(x, y - 6, iconStr, {
         fontFamily: 'Fredoka, sans-serif',
@@ -285,7 +367,7 @@ export default class HUD {
       }).setOrigin(0.5);
 
       const release = () => {
-        circle.setFillStyle(0x0b192e, 0.66);
+        circle.setFillStyle(0x0b192e, 0.72);
         circle.setScale(1);
         onUp?.();
       };
@@ -293,23 +375,21 @@ export default class HUD {
       circle.on('pointerdown', (pointer, lx, ly, event) => {
         event?.stopPropagation();
         this.activePadPointers.set(pointer.id, release);
-        circle.setFillStyle(accentColor, 0.85);
-        circle.setScale(0.95);
+        circle.setFillStyle(accentColor, 0.88);
+        circle.setScale(0.94);
         onDown();
       });
 
       this.touchContainer.add([circle, txt, sub]);
     };
 
-    // Left / Right steering on bottom-left
-    makePadBtn(84, GAME_HEIGHT - 78, '◀', 'LEFT', 0x38bdf8, () => { this.touchState.left = true; }, () => { this.touchState.left = false; });
-    makePadBtn(198, GAME_HEIGHT - 78, '▶', 'RIGHT', 0x38bdf8, () => { this.touchState.right = true; }, () => { this.touchState.right = false; });
+    const yPos = h - 76;
+    makePadBtn(78, yPos, '◀', 'LEFT', 0x38bdf8, () => { this.touchState.left = true; }, () => { this.touchState.left = false; });
+    makePadBtn(190, yPos, '▶', 'RIGHT', 0x38bdf8, () => { this.touchState.right = true; }, () => { this.touchState.right = false; });
 
-    // Slide / Jump on bottom-right
-    makePadBtn(GAME_WIDTH - 198, GAME_HEIGHT - 78, '▼', 'SLIDE', 0xffd166, () => { this.touchState.slide = true; }, () => { this.touchState.slide = false; });
-    makePadBtn(GAME_WIDTH - 84, GAME_HEIGHT - 78, '▲', 'JUMP', 0xef233c, () => { this.callbacks.onTouchJump(); }, () => {});
+    makePadBtn(w - 190, yPos, '▼', 'SLIDE', 0xffd166, () => { this.touchState.slide = true; }, () => { this.touchState.slide = false; });
+    makePadBtn(w - 78, yPos, '▲', 'JUMP', 0xef233c, () => { this.callbacks.onTouchJump(); }, () => {});
 
-    // Global multi-touch release listener so each finger releases only its own button
     this.onGlobalPointerUp = (pointer) => {
       const releaseFn = this.activePadPointers.get(pointer.id);
       if (releaseFn) {
@@ -320,9 +400,8 @@ export default class HUD {
     s.input.on('pointerup', this.onGlobalPointerUp);
     s.input.on('pointercancel', this.onGlobalPointerUp);
 
-    // Auto-reveal controls if a user taps via touch on a hybrid device (landscape/tablet)
     this.onTouchReveal = (pointer) => {
-      if (!this.touchControlsVisible && pointer.wasTouch && !isPortraitDeckActive()) {
+      if (!this.touchControlsVisible && pointer.wasTouch) {
         this.setTouchControlsVisible(true);
       }
     };
@@ -344,12 +423,15 @@ export default class HUD {
   }
 
   destroy() {
-    window.removeEventListener('resize', this.onOrientationResize);
     if (this.scene?.input) {
       this.scene.input.off('pointerup', this.onGlobalPointerUp);
       this.scene.input.off('pointercancel', this.onGlobalPointerUp);
       this.scene.input.off('pointerdown', this.onTouchReveal);
     }
+    this.container?.destroy();
+    this.powerUpContainer?.destroy();
+    this.bannerContainer?.destroy();
+    this.touchContainer?.destroy();
   }
 
   getTouchInput() {
@@ -378,15 +460,14 @@ export default class HUD {
       this.hearts[i].setTexture(i < lives ? 'ui-heart' : 'ui-heart-empty');
     }
 
-    // Update active power-up stack cleanly without reallocations
     const activeMap = new Map(activePowerUps.map((p) => [p.type, p]));
     let rowIdx = 0;
     for (const [type, ui] of this.powerUpRows.entries()) {
       const info = activeMap.get(type);
       if (info) {
         ui.row.setVisible(true);
-        ui.row.y = rowIdx * 44;
-        ui.barFill.width = Math.max(4, 155 * info.ratio);
+        ui.row.y = rowIdx * 42;
+        ui.barFill.width = Math.max(4, 146 * info.ratio);
         ui.secText.setText(`${Math.ceil(info.remainingMs / 1000)}s`);
         rowIdx += 1;
       } else {

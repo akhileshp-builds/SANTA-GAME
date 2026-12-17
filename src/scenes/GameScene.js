@@ -1,8 +1,6 @@
 import Phaser from 'phaser';
 import {
-  GAME_WIDTH,
-  GAME_HEIGHT,
-  GROUND_Y,
+  getGroundY,
   GAMEPLAY,
   POWERUP_CONFIG
 } from '../config/gameConfig.js';
@@ -36,14 +34,19 @@ export default class GameScene extends Phaser.Scene {
     this.isGameOver = false;
     this.giftStreakCounter = 0;
 
+    const w = this.scale.width;
+    const h = this.scale.height;
+    this.groundY = getGroundY(h);
+
     // 1. Backdrop & Physics Ground
     this.backdrop = new WinterBackdrop(this, { showLights: false, snowCount: 70 });
 
-    this.groundBody = this.add.rectangle(GAME_WIDTH / 2, GROUND_Y + 54, GAME_WIDTH * 2, 108, 0x000000, 0);
+    this.groundBody = this.add.rectangle(w / 2, this.groundY + 120, w * 3, 240, 0x000000, 0);
     this.physics.add.existing(this.groundBody, true);
 
     // 2. Santa Entity
-    this.santa = new Santa(this, GAMEPLAY.SANTA_START_X, GROUND_Y);
+    const santaStartX = Math.min(GAMEPLAY.SANTA_START_X, w * 0.25);
+    this.santa = new Santa(this, santaStartX, this.groundY);
     this.physics.add.collider(this.santa, this.groundBody);
 
     // 3. Spawner & Object Pools
@@ -120,6 +123,36 @@ export default class GameScene extends Phaser.Scene {
     this.hud.showZoneBanner(this.scoreManager.getCurrentZone().name);
     this.cameras.main.fadeIn(240, 7, 19, 36);
 
+    this.onResize = (gameSize) => {
+      if (!this.scene.isActive('GameScene')) return;
+      const nw = gameSize.width;
+      const nh = gameSize.height;
+      this.groundY = getGroundY(nh);
+      this.groundBody.setPosition(nw / 2, this.groundY + 120);
+      this.groundBody.setSize(nw * 3, 240);
+      this.groundBody.body.updateFromGameObject();
+      this.santa.y = Math.min(this.santa.y, this.groundY);
+
+      this.backdrop?.destroy();
+      this.backdrop = new WinterBackdrop(this, { showLights: false, snowCount: 70 });
+
+      this.hud?.destroy();
+      this.hud = new HUD(this, {
+        onTogglePause: () => this.togglePause(),
+        onToggleSound: () => {
+          this.audioManager.toggleMute(this);
+          this.hud.refreshSoundIcon();
+          this.refreshPauseSoundButton();
+        },
+        onTouchJump: () => this.triggerJump()
+      });
+
+      this.pauseOverlay?.destroy();
+      this.buildPauseOverlay();
+      this.pauseOverlay.setVisible(this.isPaused);
+    };
+    this.scale.on('resize', this.onResize);
+
     this.events.once('shutdown', this.cleanup, this);
   }
 
@@ -159,7 +192,8 @@ export default class GameScene extends Phaser.Scene {
     // Tap or swipe on playfield for mobile/touch convenience
     this.input.on('pointerdown', (pointer) => {
       if (this.isPaused || this.isGameOver) return;
-      if (pointer.y > 92 && pointer.y < GAME_HEIGHT - 140) {
+      const h = this.scale.height;
+      if (pointer.y > 130 && pointer.y < h - 140) {
         this.swipeStart = { id: pointer.id, x: pointer.x, y: pointer.y, handled: false };
       }
     });
@@ -196,18 +230,24 @@ export default class GameScene extends Phaser.Scene {
   }
 
   buildPauseOverlay() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const cardW = Math.min(420, w - 48);
+
     this.pauseOverlay = this.add.container(0, 0).setDepth(300).setVisible(false);
 
-    const dimmer = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x040b18, 0.72)
+    const dimmer = this.add.rectangle(cx, cy, w, h, 0x040b18, 0.72)
       .setInteractive();
 
     const card = this.add.graphics();
     card.fillStyle(0x0b192e, 0.96);
-    card.fillRoundedRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 190, 420, 380, 24);
+    card.fillRoundedRect(cx - cardW / 2, cy - 190, cardW, 380, 24);
     card.lineStyle(3, 0xffd166, 0.9);
-    card.strokeRoundedRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 190, 420, 380, 24);
+    card.strokeRoundedRect(cx - cardW / 2, cy - 190, cardW, 380, 24);
 
-    const title = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 135, 'Game Paused', {
+    const title = this.add.text(cx, cy - 135, 'Game Paused', {
       fontFamily: 'Mountains of Christmas, Fredoka, serif',
       fontSize: '44px',
       fontStyle: 'bold',
@@ -215,8 +255,8 @@ export default class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     const resumeBtn = createFestiveButton(this, {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 - 55,
+      x: cx,
+      y: cy - 55,
       width: 240,
       height: 52,
       label: '▶  RESUME',
@@ -227,8 +267,8 @@ export default class GameScene extends Phaser.Scene {
     });
 
     const restartBtn = createFestiveButton(this, {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 + 12,
+      x: cx,
+      y: cy + 12,
       width: 240,
       height: 50,
       label: '↻  RESTART',
@@ -243,8 +283,8 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.pauseSoundBtn = createFestiveButton(this, {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 + 76,
+      x: cx,
+      y: cy + 76,
       width: 240,
       height: 48,
       label: this.getPauseSoundText(),
@@ -260,8 +300,8 @@ export default class GameScene extends Phaser.Scene {
     });
 
     const menuBtn = createFestiveButton(this, {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2 + 140,
+      x: cx,
+      y: cy + 140,
       width: 240,
       height: 48,
       label: '🏠  MAIN MENU',
@@ -496,23 +536,16 @@ export default class GameScene extends Phaser.Scene {
       this.speedTrailEmitter.emitParticleAt(this.santa.x - 28, this.santa.y - 45, 2);
     }
 
-    // 4. Read keyboard + touch + portrait deck controls
-    const deck = window.__mobileDeckInput;
-    if (deck?.jumpQueued) {
-      deck.jumpQueued = false;
-      this.triggerJump();
-    }
-
+    // 4. Read keyboard + touch controls
     const touch = this.hud.getTouchInput();
     let moveX = 0;
-    if (this.cursors.left.isDown || this.keys.A.isDown || touch.left || deck?.left) moveX -= 1;
-    if (this.cursors.right.isDown || this.keys.D.isDown || touch.right || deck?.right) moveX += 1;
+    if (this.cursors.left.isDown || this.keys.A.isDown || touch.left) moveX -= 1;
+    if (this.cursors.right.isDown || this.keys.D.isDown || touch.right) moveX += 1;
 
     const wantsSlide =
       this.cursors.down.isDown ||
       this.keys.S.isDown ||
       touch.slide ||
-      Boolean(deck?.slide) ||
       time < (this.swipeSlideUntil || 0);
 
     const { justLanded } = this.santa.updateControls(moveX, wantsSlide, dt, time);
@@ -552,6 +585,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
+    this.scale.off('resize', this.onResize);
     this.hud?.destroy();
     this.input.keyboard?.off('keydown-SPACE', this.onJumpKey);
     this.input.keyboard?.off('keydown-UP', this.onJumpKey);
