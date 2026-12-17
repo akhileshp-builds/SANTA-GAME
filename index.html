@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#071324" />
-  <title>Santa's Christmas Adventure</title>
+  <title>North Pole Arcade — Santa Games</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -12,8 +12,77 @@
 </head>
 <body>
   <main id="app-shell">
-    <div id="game-container" aria-label="Santa's Christmas Adventure Game Canvas"></div>
+    <!-- Two-Game Landing Portal -->
+    <section id="arcade-hub" aria-label="Choose a Santa Game">
+      <div class="hub-snow" aria-hidden="true"></div>
+      <div class="hub-inner">
+        <header class="hub-header">
+          <span class="hub-pill">North Pole Arcade • 2 Festive Games</span>
+          <h1>Santa's Holiday Games</h1>
+          <p class="hub-subtitle">Pick your festive adventure below — dash on foot in 2D or fly Santa's sleigh in 3D!</p>
+        </header>
+
+        <div class="games-grid">
+          <!-- Game 1: Existing Phaser 3 Game -->
+          <article class="game-card card-adventure">
+            <div class="card-banner banner-adventure">
+              <div class="card-tag">2D Side-Scrolling Runner • Phaser 3</div>
+              <div class="card-emblem" aria-hidden="true">🎅🎁</div>
+            </div>
+            <div class="card-body">
+              <h2>Santa's Christmas Adventure</h2>
+              <p>
+                Dash through the snowy North Pole before midnight! Jump and slide past snowmen and icicles, grab festive power-ups, and rack up gift streaks.
+              </p>
+              <div class="card-meta">
+                <span class="meta-item">🏆 Best: <strong id="hub-best-adventure">0</strong></span>
+                <span class="meta-item">🎮 Arrows / WASD / Touch</span>
+              </div>
+              <div class="card-actions">
+                <button id="play-adventure-btn" class="play-btn btn-red" type="button">▶ Play Adventure</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 2: New Three.js 3D Endless Sleigh Runner -->
+          <article class="game-card card-skyrun">
+            <div class="card-banner banner-skyrun">
+              <div class="card-tag">3D Endless Sleigh Runner • Three.js</div>
+              <div class="card-emblem" aria-hidden="true">🛷✨</div>
+            </div>
+            <div class="card-body">
+              <h2>Santa's Sky Run</h2>
+              <p>
+                Gather gifts over the snowy forest in third-person 3D! Gold gifts are worth triple. Dodge the glowing ice crystals!
+              </p>
+              <div class="card-meta">
+                <span class="meta-item">🏆 Best: <strong id="hub-best-skyrun">0</strong></span>
+                <span class="meta-item">🎮 Arrows / A·D / Mouse / Touch</span>
+              </div>
+              <div class="card-actions">
+                <button id="play-skyrun-btn" class="play-btn btn-gold" type="button">▶ Play Sky Run</button>
+                <a class="standalone-link" href="./santas-sky-run.html" target="_blank" rel="noopener">Open single HTML ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game 1 Container (Phaser 3) -->
+    <div id="game-container" class="hidden" aria-label="Santa's Christmas Adventure Game Canvas"></div>
+
+    <!-- Game 2 Container (Three.js Single-File Iframe) -->
+    <div id="sky-run-container" class="hidden" aria-label="Santa's Sky Run Game">
+      <iframe id="sky-run-frame" title="Santa's Sky Run" allow="autoplay"></iframe>
+    </div>
+
+    <!-- Return to Two-Game Selector -->
+    <button id="back-to-hub-btn" class="hidden" type="button" aria-label="Back to all games">
+      ← All Games
+    </button>
   </main>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

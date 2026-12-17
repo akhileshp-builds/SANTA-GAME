@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Santa's Sky Run</title>
+  <style>
+    :root {
+      --navy-deep: #050d22;
+      --navy-card: rgba(8, 20, 48, 0.86);
+      --gold: #ffd166;
+      --gold-bright: #ffe89e;
+      --red: #e6243b;
+      --red-hover: #ff3850;
+      --cyan: #48e5ff;
+      --text-main: #f8fbff;
+      --text-muted: #bdd3f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 22px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 18px;
+      border-radius: 16px;
+      background: rgba(6, 16, 40, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-left {
+      justify-self: start;
+    }
+
+    .hud-center {
+      justify-self: center;
+      align-items: center;
+      text-align: center;
+      min-width: 138px;
+    }
+
+    .hud-right {
+      justify-self: end;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hud-value {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(72, 229, 255, 0.25);
+    }
+
+    #score-value {
+      color: var(--gold);
+    }
+
+    .heart-icon {
+      width: 28px;
+      height: 28px;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease, filter 0.28s ease;
+      filter: drop-shadow(0 0 8px rgba(255, 59, 92, 0.65));
+    }
+
+    .heart-icon.lost {
+      opacity: 0.24;
+      transform: scale(0.82);
+      filter: grayscale(1);
+    }
+
+    /* Floating score popups */
+    #popups {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+    }
+
+    .score-popup {
+      position: absolute;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.85s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    .score-popup.gold {
+      color: #ffe066;
+      font-size: 26px;
+      text-shadow: 0 0 16px rgba(255, 209, 102, 0.9), 0 2px 8px rgba(0, 0, 0, 0.7);
+    }
+
+    .score-popup.standard {
+      color: #a5f3fc;
+    }
+
+    .score-popup.hit {
+      color: #ff6b81;
+      font-size: 24px;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.85);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -80%) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.95);
+      }
+    }
+
+    /* Damage flash */
+    #hit-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 45, 85, 0) 40%, rgba(255, 45, 85, 0.45) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 11;
+      transition: opacity 0.16s ease-out;
+    }
+
+    #hit-flash.active {
+      opacity: 1;
+    }
+
+    /* Centered Overlay Cards (Start & Game Over) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(6, 15, 38, 0.42), rgba(4, 10, 26, 0.76));
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 470px;
+      padding: 32px 28px 28px;
+      border-radius: 24px;
+      background: var(--navy-card);
+      border: 2px solid rgba(255, 209, 102, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      background: rgba(255, 209, 102, 0.14);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+    }
+
+    .card h1 {
+      font-size: clamp(30px, 5vw, 40px);
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      color: var(--gold);
+      text-shadow: 0 4px 18px rgba(255, 209, 102, 0.28);
+      margin-bottom: 12px;
+    }
+
+    .card p.desc {
+      font-size: 16px;
+      line-height: 1.55;
+      color: #e4eefc;
+      margin-bottom: 20px;
+    }
+
+    .controls-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .controls-box strong {
+      color: #ffffff;
+    }
+
+    .controls-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 24px;
+      border: 2px solid rgba(255, 232, 158, 0.7);
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--red), #be123c);
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(230, 36, 59, 0.42);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 14px 30px rgba(230, 36, 59, 0.55);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .hint-space {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .stat-tile {
+      padding: 12px 8px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-tile .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-tile .val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    @media (max-width: 600px) {
+      #hud {
+        padding: 12px 12px;
+      }
+      .hud-pill {
+        padding: 8px 12px;
+        border-radius: 12px;
+      }
+      .hud-value {
+        font-size: 20px;
+      }
+      .hud-center {
+        min-width: 108px;
+      }
+      .heart-icon {
+        width: 22px;
+        height: 22px;
+      }
+      .card {
+        padding: 24px 18px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Santa's Sky Run 3D Canvas"></canvas>
+
+  <!-- HUD -->
+  <header id="hud">
+    <div class="hud-pill hud-left">
+      <span class="hud-label">Score</span>
+      <span id="score-value" class="hud-value">0</span>
+    </div>
+
+    <div class="hud-pill hud-center">
+      <span class="hud-label">Distance</span>
+      <span id="distance-value" class="hud-value">0 m</span>
+    </div>
+
+    <div class="hud-pill hud-right" aria-label="Lives">
+      <svg class="heart-icon" data-heart="0" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="1" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+    </div>
+  </header>
+
+  <div id="popups"></div>
+  <div id="hit-flash"></div>
+
+  <!-- Start Screen -->
+  <section id="start-overlay" class="overlay">
+    <div class="card">
+      <div class="badge">3D Endless Sleigh Runner</div>
+      <h1>Santa's Sky Run</h1>
+      <p class="desc">
+        Gather gifts over the snowy forest. Gold gifts are worth triple. Dodge the glowing ice crystals!
+      </p>
+
+      <div class="controls-box">
+        <div class="controls-title">Controls</div>
+        <div>• <strong>Steer:</strong> Arrow keys, A / D, mouse movement, or touch drag</div>
+        <div>• <strong>Gifts:</strong> Standard = +10 pts &nbsp;|&nbsp; Gold = +30 pts (3x)</div>
+        <div>• <strong>Start / Restart:</strong> Press <strong>Space</strong> or click <strong>Start flying</strong></div>
+      </div>
+
+      <button id="start-btn" class="btn-primary" type="button">Start flying</button>
+      <div class="hint-space">Press <strong>Space</strong> anytime to launch</div>
+    </div>
+  </section>
+
+  <!-- Game Over Screen -->
+  <section id="gameover-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge">Flight Complete</div>
+      <h1>Sleigh Grounded!</h1>
+      <p class="desc">The glowing ice crystals shattered your runners, but the gifts you gathered are safe.</p>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="label">Score</div>
+          <div id="final-score" class="val">0</div>
+        </div>
+        <div class="stat-tile">
+          <div class="label">Distance</div>
+          <div id="final-distance" class="val">0 m</div>
+        </div>
+        <div class="stat-tile">
+          <div class="label">Best</div>
+          <div id="best-score" class="val">0</div>
+        </div>
+      </div>
+
+      <button id="restart-btn" class="btn-primary" type="button">Start flying</button>
+      <div class="hint-space">Press <strong>Space</strong> to fly again</div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      if (typeof THREE === 'undefined') {
+        document.body.innerHTML =
+          '<div style="color:#fff;padding:40px;text-align:center;font-family:sans-serif;">' +
+          '<h2>Unable to load Three.js</h2><p>Please check your internet connection and reload.</p></div>';
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // Audio synthesizer (Web Audio API - zero external dependencies)
+      // -----------------------------------------------------------------------
+      const SoundFX = (() => {
+        let ctx = null;
+        function ensureCtx() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+        function tone(freq, endFreq, duration, type, gainVal, delay = 0) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+        return {
+          unlock: ensureCtx,
+          gift: () => {
+            tone(660, 880, 0.14, 'triangle', 0.12, 0);
+            tone(990, 1320, 0.16, 'sine', 0.09, 0.06);
+          },
+          goldGift: () => {
+            tone(784, 1046, 0.15, 'triangle', 0.14, 0);
+            tone(1046, 1318, 0.16, 'sine', 0.12, 0.07);
+            tone(1568, 2093, 0.22, 'sine', 0.11, 0.14);
+          },
+          hit: () => {
+            tone(220, 72, 0.28, 'sawtooth', 0.18, 0);
+            tone(150, 55, 0.3, 'square', 0.1, 0.03);
+          },
+          start: () => {
+            tone(523, 659, 0.12, 'triangle', 0.1, 0);
+            tone(659, 784, 0.16, 'triangle', 0.1, 0.08);
+          }
+        };
+      })();
+
+      // -----------------------------------------------------------------------
+      // DOM References
+      // -----------------------------------------------------------------------
+      const canvas = document.getElementById('game-canvas');
+      const scoreEl = document.getElementById('score-value');
+      const distanceEl = document.getElementById('distance-value');
+      const heartEls = Array.from(document.querySelectorAll('.heart-icon'));
+      const popupsEl = document.getElementById('popups');
+      const hitFlashEl = document.getElementById('hit-flash');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const startBtn = document.getElementById('start-btn');
+      const restartBtn = document.getElementById('restart-btn');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalDistanceEl = document.getElementById('final-distance');
+      const bestScoreEl = document.getElementById('best-score');
+
+      const STORAGE_BEST_KEY = 'santas_sky_run_best_v1';
+      let bestScore = Number(localStorage.getItem(STORAGE_BEST_KEY) || 0) || 0;
+
+      // -----------------------------------------------------------------------
+      // Three.js Scene, Camera & Renderer
+      // -----------------------------------------------------------------------
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      const SKY_COLOR = 0x07122b;
+      scene.background = new THREE.Color(SKY_COLOR);
+      scene.fog = new THREE.FogExp2(SKY_COLOR, 0.0115);
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 5.2, 9.5);
+      camera.lookAt(0, 1.8, -10);
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0x9ec5ff, 0xdce8f8, 0.85);
+      scene.add(hemiLight);
+
+      const moonLight = new THREE.DirectionalLight(0xeef6ff, 1.15);
+      moonLight.position.set(18, 34, 16);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.set(1024, 1024);
+      moonLight.shadow.camera.near = 2;
+      moonLight.shadow.camera.far = 90;
+      moonLight.shadow.camera.left = -22;
+      moonLight.shadow.camera.right = 22;
+      moonLight.shadow.camera.top = 24;
+      moonLight.shadow.camera.bottom = -24;
+      scene.add(moonLight);
+
+      const sleighWarmLight = new THREE.PointLight(0xffcf70, 0.75, 16);
+      sleighWarmLight.position.set(0, 2.5, 0.5);
+      scene.add(sleighWarmLight);
+
+      // -----------------------------------------------------------------------
+      // Night Sky (Moon + Stars)
+      // -----------------------------------------------------------------------
+      (function createSkyDetails() {
+        const moonGeo = new THREE.SphereGeometry(5.2, 24, 24);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, fog: false });
+        const moon = new THREE.Mesh(moonGeo, moonMat);
+        moon.position.set(-28, 38, -110);
+        scene.add(moon);
+
+        const starCount = 450;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+          starPositions[i * 3] = (Math.random() - 0.5) * 260;
+          starPositions[i * 3 + 1] = 14 + Math.random() * 85;
+          starPositions[i * 3 + 2] = -30 - Math.random() * 140;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMat = new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.65,
+          transparent: true,
+          opacity: 0.85,
+          fog: false
+        });
+        scene.add(new THREE.Points(starGeo, starMat));
+      })();
+
+      // -----------------------------------------------------------------------
+      // Bright White Snow Terrain
+      // -----------------------------------------------------------------------
+      const TRACK_HALF_WIDTH = 9.2;
+      const snowGeo = new THREE.PlaneGeometry(180, 240, 48, 48);
+      snowGeo.rotateX(-Math.PI / 2);
+
+      // Gentle snow drift undulations outside the central flight corridor
+      const posAttr = snowGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const edgeDist = Math.max(0, Math.abs(vx) - 11);
+        const hill = edgeDist > 0 ? Math.sin(vx * 0.22 + vz * 0.12) * 0.55 + Math.min(edgeDist * 0.12, 2.4) : 0;
+        posAttr.setY(i, hill);
+      }
+      snowGeo.computeVertexNormals();
+
+      const snowMat = new THREE.MeshStandardMaterial({
+        color: 0xf8fcff,
+        roughness: 0.85,
+        metalness: 0.02
+      });
+      const snowGround = new THREE.Mesh(snowGeo, snowMat);
+      snowGround.position.set(0, 0, -85);
+      snowGround.receiveShadow = true;
+      scene.add(snowGround);
+
+      // Subtle snow path stripes that scroll to accentuate forward speed
+      const pathStripes = [];
+      const stripeGeo = new THREE.PlaneGeometry(0.32, 4.5);
+      stripeGeo.rotateX(-Math.PI / 2);
+      const stripeMat = new THREE.MeshBasicMaterial({
+        color: 0xdbeafe,
+        transparent: true,
+        opacity: 0.55
+      });
+      for (let i = 0; i < 18; i++) {
+        for (const side of [-1, 1]) {
+          const s = new THREE.Mesh(stripeGeo, stripeMat);
+          s.position.set(side * (TRACK_HALF_WIDTH + 1.1), 0.03, -i * 10);
+          scene.add(s);
+          pathStripes.push(s);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Low-Poly Tiered Green Pine Trees on the Sides
+      // -----------------------------------------------------------------------
+      const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const pineMats = [
+        new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85, flatShading: true }),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, flatShading: true }),
+        new THREE.MeshStandardMaterial({ color: 0x1e6b3a, roughness: 0.85, flatShading: true })
+      ];
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8, flatShading: true });
+
+      function createPineTree(scale) {
+        const tree = new THREE.Group();
+        const mat = pineMats[Math.floor(Math.random() * pineMats.length)];
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.5, 6), treeTrunkMat);
+        trunk.position.y = 0.75;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const tiers = [
+          { r: 1.9, h: 2.3, y: 2.2 },
+          { r: 1.45, h: 2.0, y: 3.4 },
+          { r: 0.95, h: 1.7, y: 4.5 }
+        ];
+        tiers.forEach((t, idx) => {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), mat);
+          cone.position.y = t.y;
+          cone.castShadow = true;
+          cone.receiveShadow = true;
+          tree.add(cone);
+
+          if (idx === 2) {
+            const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 7), snowCapMat);
+            cap.position.y = t.y + 0.48;
+            tree.add(cap);
+          }
+        });
+
+        tree.scale.setScalar(scale);
+        return tree;
+      }
+
+      const trees = [];
+      for (let i = 0; i < 64; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const scale = 0.9 + Math.random() * 0.75;
+        const tree = createPineTree(scale);
+        const offsetX = TRACK_HALF_WIDTH + 2.8 + Math.random() * 14;
+        const z = 12 - (i / 2) * 5.2 + (Math.random() - 0.5) * 2.2;
+        tree.position.set(side * offsetX, 0, z);
+        tree.rotation.y = Math.random() * Math.PI * 2;
+        scene.add(tree);
+        trees.push({ mesh: tree, side });
+      }
+
+      // -----------------------------------------------------------------------
+      // Falling Snow Particles
+      // -----------------------------------------------------------------------
+      const SNOW_COUNT = 1100;
+      const snowPos = new Float32Array(SNOW_COUNT * 3);
+      const snowVel = new Float32Array(SNOW_COUNT);
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        snowPos[i * 3] = (Math.random() - 0.5) * 60;
+        snowPos[i * 3 + 1] = Math.random() * 28 + 0.5;
+        snowPos[i * 3 + 2] = 14 - Math.random() * 110;
+        snowVel[i] = 3.2 + Math.random() * 4.5;
+      }
+      const snowParticleGeo = new THREE.BufferGeometry();
+      snowParticleGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+      const snowParticleMat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.88
+      });
+      const snowParticles = new THREE.Points(snowParticleGeo, snowParticleMat);
+      scene.add(snowParticles);
+
+      // -----------------------------------------------------------------------
+      // Player Rig: Red Sleigh with Yellow Runners + Santa + Reindeer
+      // -----------------------------------------------------------------------
+      const playerGroup = new THREE.Group();
+      scene.add(playerGroup);
+
+      const sleighPivot = new THREE.Group();
+      playerGroup.add(sleighPivot);
+
+      // Materials
+      const sleighRedMat = new THREE.MeshStandardMaterial({ color: 0xdc143c, roughness: 0.38, metalness: 0.15 });
+      const sleighDarkRedMat = new THREE.MeshStandardMaterial({ color: 0x8b0e26, roughness: 0.55 });
+      const runnerYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.45 });
+      const whiteFurMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfcd5b5, roughness: 0.7 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.65 });
+
+      // Sleigh Group
+      const sleigh = new THREE.Group();
+      sleigh.position.set(0, 0.35, 0.6);
+      sleighPivot.add(sleigh);
+
+      // Yellow Runners (left and right)
+      [-0.82, 0.82].forEach((rx) => {
+        const runner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 3.1), runnerYellowMat);
+        runner.position.set(rx, 0.05, 0);
+        runner.castShadow = true;
+        sleigh.add(runner);
+
+        // Curved front runner tip
+        const tip = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.055, 8, 14, Math.PI * 0.75), runnerYellowMat);
+        tip.rotation.y = Math.PI / 2;
+        tip.rotation.z = -Math.PI * 0.15;
+        tip.position.set(rx, 0.32, -1.52);
+        sleigh.add(tip);
+
+        // Struts connecting runner to sleigh body
+        [-0.9, 0.0, 0.9].forEach((sz) => {
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.45, 8), runnerYellowMat);
+          strut.position.set(rx, 0.28, sz);
+          sleigh.add(strut);
+        });
+      });
+
+      // Sleigh Base & Red Hull
+      const hullBase = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.22, 2.55), sleighRedMat);
+      hullBase.position.set(0, 0.56, 0.05);
+      hullBase.castShadow = true;
+      sleigh.add(hullBase);
+
+      // Left & Right Red Side Walls
+      [-0.76, 0.76].forEach((sx) => {
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.68, 2.45), sleighRedMat);
+        sideWall.position.set(sx, 0.92, 0.08);
+        sideWall.castShadow = true;
+        sleigh.add(sideWall);
+
+        // Yellow trim rail on top of side walls
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 2.48), runnerYellowMat);
+        rail.position.set(sx, 1.28, 0.08);
+        sleigh.add(rail);
+      });
+
+      // Front Curved Dash & Backrest
+      const frontCowl = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.65, 0.22), sleighRedMat);
+      frontCowl.position.set(0, 0.9, -1.1);
+      frontCowl.rotation.x = -0.25;
+      frontCowl.castShadow = true;
+      sleigh.add(frontCowl);
+
+      const backRest = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.95, 0.24), sleighRedMat);
+      backRest.position.set(0, 1.08, 1.24);
+      backRest.rotation.x = 0.16;
+      backRest.castShadow = true;
+      sleigh.add(backRest);
+
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.12, 0.26), runnerYellowMat);
+      backTrim.position.set(0, 1.56, 1.32);
+      backTrim.rotation.x = 0.16;
+      sleigh.add(backTrim);
+
+      // Seat Cushion & Gift Sack behind Santa
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.22, 0.85), sleighDarkRedMat);
+      seat.position.set(0, 0.74, 0.18);
+      sleigh.add(seat);
+
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.9 }));
+      sack.scale.set(1.15, 0.95, 0.88);
+      sack.position.set(0, 1.12, 0.86);
+      sack.castShadow = true;
+      sleigh.add(sack);
+
+      // Santa sitting in the sleigh
+      const santa = new THREE.Group();
+      santa.position.set(0, 0.86, 0.08);
+      sleigh.add(santa);
+
+      // Santa torso & white coat trim
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.76, 12), sleighRedMat);
+      torso.position.y = 0.38;
+      torso.castShadow = true;
+      santa.add(torso);
+
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.12, 12), blackMat);
+      belt.position.y = 0.26;
+      santa.add(belt);
+
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.08), goldTrimMat);
+      buckle.position.set(0, 0.26, -0.4);
+      santa.add(buckle);
+
+      // Santa Head & Beard
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 14), skinMat);
+      head.position.set(0, 0.94, 0);
+      head.castShadow = true;
+      santa.add(head);
+
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.38, 10), whiteFurMat);
+      beard.rotation.x = Math.PI;
+      beard.position.set(0, 0.74, -0.16);
+      santa.add(beard);
+
+      // Santa Red-and-White Hat
+      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 8, 18), whiteFurMat);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.position.set(0, 1.12, 0);
+      santa.add(hatBrim);
+
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.54, 12), sleighRedMat);
+      hatCone.position.set(0, 1.36, 0.08);
+      hatCone.rotation.x = 0.32;
+      hatCone.castShadow = true;
+      santa.add(hatCone);
+
+      const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), whiteFurMat);
+      hatPom.position.set(0, 1.58, 0.22);
+      santa.add(hatPom);
+
+      // Santa Arms reaching forward
+      [-0.36, 0.36].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.52, 8), sleighRedMat);
+        arm.position.set(ax, 0.6, -0.22);
+        arm.rotation.x = Math.PI * 0.38;
+        arm.rotation.z = ax < 0 ? 0.18 : -0.18;
+        santa.add(arm);
+
+        const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), whiteFurMat);
+        mitten.position.set(ax * 0.85, 0.52, -0.46);
+        santa.add(mitten);
+      });
+
+      // Reindeer Team in front of the sleigh
+      const reindeerFurMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.8 });
+      const reindeerBellyMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.85 });
+      const antlerMat = new THREE.MeshStandardMaterial({ color: 0xdfcaa0, roughness: 0.7 });
+      const redNoseMat = new THREE.MeshStandardMaterial({
+        color: 0xff1e42,
+        emissive: 0xff1133,
+        emissiveIntensity: 1.4,
+        roughness: 0.2
+      });
+
+      const reindeerList = [];
+      function createReindeer(xOffset, zOffset, hasRedNose) {
+        const deer = new THREE.Group();
+        deer.position.set(xOffset, 0, zOffset);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 1.15), reindeerFurMat);
+        body.position.set(0, 0.92, 0);
+        body.castShadow = true;
+        deer.add(body);
+
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.35, 0.35), reindeerBellyMat);
+        chest.position.set(0, 0.88, -0.46);
+        deer.add(chest);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.58, 8), reindeerFurMat);
+        neck.position.set(0, 1.32, -0.45);
+        neck.rotation.x = 0.32;
+        neck.castShadow = true;
+        deer.add(neck);
+
+        const dHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.48), reindeerFurMat);
+        dHead.position.set(0, 1.56, -0.66);
+        dHead.castShadow = true;
+        deer.add(dHead);
+
+        const nose = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 10, 10),
+          hasRedNose ? redNoseMat : blackMat
+        );
+        nose.position.set(0, 1.54, -0.92);
+        deer.add(nose);
+
+        // Antlers
+        [-0.12, 0.12].forEach((ax) => {
+          const antler = new THREE.Group();
+          antler.position.set(ax, 1.7, -0.58);
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.46, 6), antlerMat);
+          stem.position.set(ax * 0.4, 0.2, 0.05);
+          stem.rotation.z = ax < 0 ? 0.38 : -0.38;
+          stem.rotation.x = -0.2;
+          antler.add(stem);
+
+          const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.24, 6), antlerMat);
+          branch.position.set(ax * 0.8, 0.26, -0.05);
+          branch.rotation.x = 0.5;
+          antler.add(branch);
+          deer.add(antler);
+        });
+
+        // White tail
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), whiteFurMat);
+        tail.position.set(0, 1.08, 0.6);
+        deer.add(tail);
+
+        // 4 Animated Legs
+        const legs = [];
+        const legCoords = [
+          [-0.18, 0.68, -0.4],
+          [0.18, 0.68, -0.4],
+          [-0.18, 0.68, 0.4],
+          [0.18, 0.68, 0.4]
+        ];
+        legCoords.forEach(([lx, ly, lz], idx) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(lx, ly, lz);
+          const legMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.68, 6), reindeerFurMat);
+          legMesh.position.y = -0.32;
+          legMesh.castShadow = true;
+          pivot.add(legMesh);
+          deer.add(pivot);
+          legs.push({ pivot, phase: idx < 2 ? 0 : Math.PI });
+        });
+
+        // Harness collar
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 14), sleighRedMat);
+        collar.position.set(0, 1.12, -0.42);
+        collar.rotation.x = Math.PI * 0.35;
+        deer.add(collar);
+
+        sleighPivot.add(deer);
+        reindeerList.push({ group: deer, legs, offset: Math.random() * 1.2 });
+      }
+
+      // Two reindeer leading the sleigh
+      createReindeer(-0.62, -2.55, true);
+      createReindeer(0.62, -2.55, false);
+
+      // Reins connecting Santa's hands to the reindeer
+      const reinMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      [-0.62, 0.62].forEach((rx) => {
+        const start = new THREE.Vector3(rx * 0.48, 1.38, 0.22);
+        const end = new THREE.Vector3(rx, 1.28, -2.6);
+        const dist = start.distanceTo(end);
+        const rein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, dist, 6), reinMat);
+        rein.position.copy(start).add(end).multiplyScalar(0.5);
+        rein.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          end.clone().sub(start).normalize()
+        );
+        sleighPivot.add(rein);
+      });
+
+      // -----------------------------------------------------------------------
+      // Collectibles (Gifts & Gold Gifts) & Obstacles (Glowing Ice Crystals)
+      // -----------------------------------------------------------------------
+      const collectibles = [];
+      const obstacles = [];
+      const burstParticles = [];
+
+      const giftColorConfigs = [
+        { box: 0xef233c, ribbon: 0xfef08a },
+        { box: 0x16a34a, ribbon: 0xfde047 },
+        { box: 0x2563eb, ribbon: 0xffffff },
+        { box: 0x9333ea, ribbon: 0xfde047 }
+      ];
+
+      const goldBoxMat = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        emissive: 0x996500,
+        emissiveIntensity: 0.45,
+        roughness: 0.2,
+        metalness: 0.85
+      });
+      const goldRibbonMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffe066,
+        emissiveIntensity: 0.4,
+        roughness: 0.25
+      });
+
+      function spawnGift(x, z, isGold) {
+        const group = new THREE.Group();
+        const size = isGold ? 1.18 : 1.0;
+
+        let boxMat, ribMat;
+        if (isGold) {
+          boxMat = goldBoxMat;
+          ribMat = goldRibbonMat;
+        } else {
+          const cfg = giftColorConfigs[Math.floor(Math.random() * giftColorConfigs.length)];
+          boxMat = new THREE.MeshStandardMaterial({ color: cfg.box, roughness: 0.4 });
+          ribMat = new THREE.MeshStandardMaterial({ color: cfg.ribbon, roughness: 0.35 });
+        }
+
+        const box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), boxMat);
+        box.castShadow = true;
+        group.add(box);
+
+        const rib1 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.05, size * 1.05, size * 0.22), ribMat);
+        const rib2 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.22, size * 1.05, size * 1.05), ribMat);
+        group.add(rib1, rib2);
+
+        const bow1 = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.055, 6, 12), ribMat);
+        bow1.position.set(-size * 0.14, size * 0.58, 0);
+        bow1.rotation.y = Math.PI / 4;
+        const bow2 = bow1.clone();
+        bow2.position.x = size * 0.14;
+        bow2.rotation.y = -Math.PI / 4;
+        group.add(bow1, bow2);
+
+        if (isGold) {
+          const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.75, 1.05, 20),
+            new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+          );
+          halo.rotation.x = -Math.PI / 2;
+          halo.position.y = -0.65;
+          group.add(halo);
+        }
+
+        group.position.set(x, 1.15, z);
+        scene.add(group);
+        collectibles.push({
+          mesh: group,
+          isGold,
+          points: isGold ? 30 : 10,
+          radius: isGold ? 1.35 : 1.2,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0x7df9ff,
+        emissive: 0x00c8ff,
+        emissiveIntensity: 0.75,
+        roughness: 0.15,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.92,
+        flatShading: true
+      });
+      const crystalCoreMat = new THREE.MeshBasicMaterial({
+        color: 0xcffafe,
+        transparent: true,
+        opacity: 0.7
+      });
+
+      function spawnCrystalObstacle(x, z) {
+        const group = new THREE.Group();
+
+        // Central tall ice spire
+        const mainSpire = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 6), crystalMat);
+        mainSpire.position.y = 1.6;
+        mainSpire.castShadow = true;
+        group.add(mainSpire);
+
+        const core = new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.2, 5), crystalCoreMat);
+        core.position.y = 1.3;
+        group.add(core);
+
+        // Flanking angled shards
+        const shards = [
+          { x: -0.58, z: 0.22, r: 0.44, h: 2.0, rx: 0.22, rz: 0.34 },
+          { x: 0.56, z: -0.18, r: 0.46, h: 2.15, rx: -0.18, rz: -0.32 },
+          { x: 0.08, z: 0.52, r: 0.38, h: 1.55, rx: 0.38, rz: -0.1 }
+        ];
+        shards.forEach((s) => {
+          const shard = new THREE.Mesh(new THREE.ConeGeometry(s.r, s.h, 5), crystalMat);
+          shard.position.set(s.x, s.h * 0.45, s.z);
+          shard.rotation.set(s.rx, 0, s.rz);
+          shard.castShadow = true;
+          group.add(shard);
+        });
+
+        // Glowing cyan base ring on the snow
+        const glowRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.75, 1.35, 20),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
+        );
+        glowRing.rotation.x = -Math.PI / 2;
+        glowRing.position.y = 0.05;
+        group.add(glowRing);
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+        obstacles.push({
+          mesh: group,
+          radius: 1.15,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnBurst(pos, colorHex, count = 14) {
+        const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          const p = new THREE.Mesh(geo, mat);
+          p.position.copy(pos);
+          scene.add(p);
+          burstParticles.push({
+            mesh: p,
+            vx: (Math.random() - 0.5) * 9,
+            vy: 2 + Math.random() * 6,
+            vz: (Math.random() - 0.5) * 9,
+            life: 0.55 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function showPopup(worldPos, text, cls) {
+        const v = worldPos.clone().project(camera);
+        const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        const el = document.createElement('div');
+        el.className = 'score-popup ' + cls;
+        el.textContent = text;
+        el.style.left = sx + 'px';
+        el.style.top = sy + 'px';
+        popupsEl.appendChild(el);
+        setTimeout(() => el.remove(), 860);
+      }
+
+      // -----------------------------------------------------------------------
+      // Game State & Controls
+      // -----------------------------------------------------------------------
+      const STATE = {
+        START: 'start',
+        PLAYING: 'playing',
+        GAMEOVER: 'gameover'
+      };
+
+      let gameState = STATE.START;
+      let score = 0;
+      let distance = 0;
+      let lives = 3;
+      let speed = 26;
+      let invulnTimer = 0;
+      let shakeTimer = 0;
+      let spawnTimer = 0;
+      let elapsedTime = 0;
+
+      // Steering state
+      const MAX_X = TRACK_HALF_WIDTH - 1.35;
+      let playerX = 0;
+      let targetX = 0;
+      let controlMode = 'keys'; // 'keys' | 'mouse' | 'touch'
+      const keysDown = { left: false, right: false };
+      let activeTouchX = null;
+
+      function updateHeartsUI() {
+        heartEls.forEach((el, idx) => {
+          el.classList.toggle('lost', idx >= lives);
+        });
+      }
+
+      function clearDynamicEntities() {
+        for (const c of collectibles) scene.remove(c.mesh);
+        collectibles.length = 0;
+        for (const o of obstacles) scene.remove(o.mesh);
+        obstacles.length = 0;
+        for (const p of burstParticles) scene.remove(p.mesh);
+        burstParticles.length = 0;
+      }
+
+      function seedInitialWave() {
+        // Place a welcoming first row of gifts and crystals downrange
+        for (let z = -34; z >= -106; z -= 18) {
+          const giftX = (Math.random() - 0.5) * (MAX_X * 1.6);
+          spawnGift(giftX, z, Math.random() < 0.2);
+
+          let obsX = (Math.random() - 0.5) * (MAX_X * 1.7);
+          if (Math.abs(obsX - giftX) < 3.0) {
+            obsX = giftX > 0 ? giftX - 4.2 : giftX + 4.2;
+            obsX = Math.max(-MAX_X, Math.min(MAX_X, obsX));
+          }
+          spawnCrystalObstacle(obsX, z - 8);
+        }
+      }
+
+      function startGame() {
+        SoundFX.unlock();
+        SoundFX.start();
+        clearDynamicEntities();
+
+        score = 0;
+        distance = 0;
+        lives = 3;
+        speed = 26;
+        invulnTimer = 0;
+        shakeTimer = 0;
+        spawnTimer = 0.25;
+        playerX = 0;
+        targetX = 0;
+        sleighPivot.visible = true;
+
+        scoreEl.textContent = '0';
+        distanceEl.textContent = '0 m';
+        updateHeartsUI();
+
+        seedInitialWave();
+
+        gameState = STATE.PLAYING;
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+      }
+
+      function triggerGameOver() {
+        gameState = STATE.GAMEOVER;
+        if (score > bestScore) {
+          bestScore = score;
+          try {
+            localStorage.setItem(STORAGE_BEST_KEY, String(bestScore));
+          } catch {}
+        }
+        finalScoreEl.textContent = score.toLocaleString();
+        finalDistanceEl.textContent = Math.floor(distance) + ' m';
+        bestScoreEl.textContent = bestScore.toLocaleString();
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      // Keyboard input
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar'].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.code === 'Space' || e.key === ' ') {
+          if (gameState !== STATE.PLAYING) {
+            startGame();
+          }
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.code === 'KeyA') {
+          keysDown.left = true;
+          controlMode = 'keys';
+        }
+        if (e.key === 'ArrowRight' || e.code === 'KeyD') {
+          keysDown.right = true;
+          controlMode = 'keys';
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.code === 'KeyA') keysDown.left = false;
+        if (e.key === 'ArrowRight' || e.code === 'KeyD') keysDown.right = false;
+      });
+
+      // Mouse movement steering
+      window.addEventListener('mousemove', (e) => {
+        if (gameState !== STATE.PLAYING) return;
+        controlMode = 'mouse';
+        const norm = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        targetX = Math.max(-MAX_X, Math.min(MAX_X, norm * MAX_X * 1.15));
+      });
+
+      // Touch / Finger drag steering
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length > 0) {
+            controlMode = 'touch';
+            activeTouchX = e.touches[0].clientX;
+          }
+        },
+        { passive: true }
+      );
+
+      canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          if (gameState !== STATE.PLAYING || e.touches.length === 0) return;
+          e.preventDefault();
+          const curX = e.touches[0].clientX;
+          if (activeTouchX !== null) {
+            const dx = curX - activeTouchX;
+            const sensitivity = (MAX_X * 2.4) / Math.max(240, window.innerWidth);
+            targetX = Math.max(-MAX_X, Math.min(MAX_X, targetX + dx * sensitivity));
+          }
+          activeTouchX = curX;
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchend',
+        () => {
+          activeTouchX = null;
+        },
+        { passive: true }
+      );
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+
+      // Resize handler
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // -----------------------------------------------------------------------
+      // Spawning Logic
+      // -----------------------------------------------------------------------
+      function spawnWave() {
+        const spawnZ = -125;
+        // Pick 1 or 2 ice crystals depending on speed/distance
+        const crystalCount = distance > 320 && Math.random() < 0.45 ? 2 : 1;
+        const usedXs = [];
+
+        for (let i = 0; i < crystalCount; i++) {
+          let cx;
+          let tries = 0;
+          do {
+            cx = (Math.random() - 0.5) * (MAX_X * 1.8);
+            tries++;
+          } while (tries < 6 && usedXs.some((ux) => Math.abs(ux - cx) < 3.4));
+          usedXs.push(cx);
+          spawnCrystalObstacle(cx, spawnZ - i * 4.5);
+        }
+
+        // Spawn 1 or 2 gifts in safe gaps
+        const giftCount = Math.random() < 0.55 ? 2 : 1;
+        for (let g = 0; g < giftCount; g++) {
+          let gx;
+          let tries = 0;
+          do {
+            gx = (Math.random() - 0.5) * (MAX_X * 1.75);
+            tries++;
+          } while (tries < 8 && usedXs.some((ux) => Math.abs(ux - gx) < 2.8));
+          usedXs.push(gx);
+
+          const isGold = Math.random() < 0.22;
+          spawnGift(gx, spawnZ - 6 - g * 7.5, isGold);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Main Animation Loop
+      // -----------------------------------------------------------------------
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        elapsedTime += dt;
+
+        const worldSpeed = gameState === STATE.PLAYING ? speed : 12;
+
+        // Scroll pine trees seamlessly
+        for (const t of trees) {
+          t.mesh.position.z += worldSpeed * dt;
+          if (t.mesh.position.z > 16) {
+            t.mesh.position.z -= 166;
+            t.mesh.position.x = t.side * (TRACK_HALF_WIDTH + 2.8 + Math.random() * 14);
+          }
+        }
+
+        // Scroll snow path stripes
+        for (const s of pathStripes) {
+          s.position.z += worldSpeed * dt;
+          if (s.position.z > 12) {
+            s.position.z -= 180;
+          }
+        }
+
+        // Animate falling snow particles
+        const sArr = snowParticleGeo.attributes.position.array;
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          const ix = i * 3;
+          sArr[ix] += Math.sin(elapsedTime * 1.5 + i) * 0.45 * dt;
+          sArr[ix + 1] -= snowVel[i] * dt;
+          sArr[ix + 2] += worldSpeed * 0.72 * dt;
+
+          if (sArr[ix + 1] < 0.1 || sArr[ix + 2] > 14) {
+            sArr[ix] = (Math.random() - 0.5) * 60;
+            sArr[ix + 1] = 20 + Math.random() * 10;
+            sArr[ix + 2] = -95 + Math.random() * 20;
+          }
+        }
+        snowParticleGeo.attributes.position.needsUpdate = true;
+
+        // Animate reindeer gallop & gentle sleigh hover bob
+        const gallopSpeed = gameState === STATE.PLAYING ? 11.5 : 6.5;
+        reindeerList.forEach((deer) => {
+          deer.group.position.y = Math.abs(Math.sin(elapsedTime * gallopSpeed + deer.offset)) * 0.14;
+          deer.legs.forEach((leg) => {
+            leg.pivot.rotation.x = Math.sin(elapsedTime * gallopSpeed + leg.phase + deer.offset) * 0.65;
+          });
+        });
+        sleighPivot.position.y = Math.sin(elapsedTime * 3.6) * 0.08;
+
+        // Gameplay updates
+        if (gameState === STATE.PLAYING) {
+          // Gradual speed progression
+          speed = Math.min(48, 26 + distance * 0.018);
+          distance += speed * dt * 0.75;
+          distanceEl.textContent = Math.floor(distance) + ' m';
+
+          // Keyboard steering
+          if (controlMode === 'keys') {
+            const steerSpeed = 16.5;
+            if (keysDown.left) targetX -= steerSpeed * dt;
+            if (keysDown.right) targetX += steerSpeed * dt;
+            targetX = Math.max(-MAX_X, Math.min(MAX_X, targetX));
+          }
+
+          // Smooth lateral movement & banking tilt
+          const prevX = playerX;
+          playerX += (targetX - playerX) * Math.min(1, dt * 11);
+          const lateralVel = (playerX - prevX) / Math.max(0.001, dt);
+          playerGroup.position.x = playerX;
+          sleighPivot.rotation.z = THREE.MathUtils.lerp(
+            sleighPivot.rotation.z,
+            Math.max(-0.32, Math.min(0.32, -lateralVel * 0.022)),
+            Math.min(1, dt * 10)
+          );
+          sleighPivot.rotation.y = THREE.MathUtils.lerp(
+            sleighPivot.rotation.y,
+            Math.max(-0.22, Math.min(0.22, -lateralVel * 0.014)),
+            Math.min(1, dt * 10)
+          );
+
+          sleighWarmLight.position.x = playerX;
+
+          // Invulnerability blink
+          if (invulnTimer > 0) {
+            invulnTimer -= dt;
+            sleighPivot.visible = Math.floor(invulnTimer * 18) % 2 === 0;
+            if (invulnTimer <= 0) sleighPivot.visible = true;
+          }
+
+          // Spawn waves
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawnWave();
+            spawnTimer = Math.max(0.46, 0.92 - (speed - 26) * 0.016);
+          }
+
+          // Update & collide collectibles
+          for (let i = collectibles.length - 1; i >= 0; i--) {
+            const c = collectibles[i];
+            c.mesh.position.z += speed * dt;
+            c.mesh.rotation.y += (c.isGold ? 2.8 : 1.7) * dt;
+            c.mesh.position.y = 1.15 + Math.sin(elapsedTime * 3.5 + c.phase) * 0.18;
+
+            const dx = c.mesh.position.x - playerX;
+            const dz = c.mesh.position.z - 0.1;
+            if (Math.abs(dz) < 1.9 && Math.abs(dx) < c.radius + 0.85) {
+              score += c.points;
+              scoreEl.textContent = score.toLocaleString();
+              if (c.isGold) {
+                SoundFX.goldGift();
+                spawnBurst(c.mesh.position, 0xffd700, 18);
+                showPopup(c.mesh.position, '+30 GOLD!', 'gold');
+              } else {
+                SoundFX.gift();
+                spawnBurst(c.mesh.position, 0x67e8f9, 12);
+                showPopup(c.mesh.position, '+10', 'standard');
+              }
+              scene.remove(c.mesh);
+              collectibles.splice(i, 1);
+              continue;
+            }
+
+            if (c.mesh.position.z > 14) {
+              scene.remove(c.mesh);
+              collectibles.splice(i, 1);
+            }
+          }
+
+          // Update & collide ice crystal obstacles
+          for (let i = obstacles.length - 1; i >= 0; i--) {
+            const o = obstacles[i];
+            o.mesh.position.z += speed * dt;
+            o.mesh.rotation.y += 0.55 * dt;
+
+            const dx = o.mesh.position.x - playerX;
+            const dz = o.mesh.position.z - 0.0;
+            if (invulnTimer <= 0 && Math.abs(dz) < 1.75 && Math.abs(dx) < o.radius + 0.72) {
+              lives = Math.max(0, lives - 1);
+              updateHeartsUI();
+              invulnTimer = 1.25;
+              shakeTimer = 0.36;
+              SoundFX.hit();
+              spawnBurst(o.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x22d3ee, 20);
+              showPopup(o.mesh.position.clone().add(new THREE.Vector3(0, 1.6, 0)), '-1 HEART!', 'hit');
+
+              hitFlashEl.classList.add('active');
+              setTimeout(() => hitFlashEl.classList.remove('active'), 170);
+
+              scene.remove(o.mesh);
+              obstacles.splice(i, 1);
+
+              if (lives <= 0) {
+                sleighPivot.visible = true;
+                triggerGameOver();
+              }
+              continue;
+            }
+
+            if (o.mesh.position.z > 14) {
+              scene.remove(o.mesh);
+              obstacles.splice(i, 1);
+            }
+          }
+        } else {
+          // Idle hover centering on Start / Game Over
+          playerX = THREE.MathUtils.lerp(playerX, 0, Math.min(1, dt * 4));
+          playerGroup.position.x = playerX;
+          sleighPivot.rotation.z = Math.sin(elapsedTime * 1.4) * 0.05;
+          sleighPivot.rotation.y = 0;
+        }
+
+        // Update burst particles
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const bp = burstParticles[i];
+          bp.life -= dt;
+          bp.vy -= 14 * dt;
+          bp.mesh.position.x += bp.vx * dt;
+          bp.mesh.position.y += bp.vy * dt;
+          bp.mesh.position.z += bp.vz * dt;
+          bp.mesh.rotation.x += 6 * dt;
+          bp.mesh.rotation.y += 6 * dt;
+          bp.mesh.scale.setScalar(Math.max(0.01, bp.life * 1.6));
+          if (bp.life <= 0) {
+            scene.remove(bp.mesh);
+            burstParticles.splice(i, 1);
+          }
+        }
+
+        // Third-person chase camera follow + hit shake
+        let shakeX = 0;
+        let shakeY = 0;
+        if (shakeTimer > 0) {
+          shakeTimer -= dt;
+          const mag = shakeTimer * 0.85;
+          shakeX = (Math.random() - 0.5) * mag;
+          shakeY = (Math.random() - 0.5) * mag;
+        }
+
+        const camTargetX = playerX * 0.72;
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, camTargetX, Math.min(1, dt * 7)) + shakeX;
+        camera.position.y = 5.15 + shakeY;
+        camera.position.z = 9.2;
+        camera.lookAt(playerX * 0.55, 1.75, -10);
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
