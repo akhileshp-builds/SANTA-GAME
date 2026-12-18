@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Santa's Sky Run</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23030514'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23ffd166'/%3E%3Cellipse cx='32' cy='32' rx='26' ry='8' fill='none' stroke='%2338bdf8' stroke-width='4' transform='rotate(-20 32 32)'/%3E%3C/svg%3E" />
   <style>
     :root {
       --navy-deep: #030514;
@@ -363,33 +364,30 @@
       transform: translateY(-1px);
     }
 
-    .hud-right-wrap {
-      justify-self: end;
+    .pause-actions {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
+      margin-top: 8px;
     }
 
-    .hud-exit-btn {
-      pointer-events: auto;
-      padding: 11px 15px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(252, 165, 165, 0.65);
-      background: rgba(153, 27, 27, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: #fff1f2;
-      font-size: 13px;
+    .btn-teal {
+      width: 100%;
+      padding: 14px 24px;
+      border: 2px solid rgba(153, 246, 228, 0.7);
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #ffffff;
+      font-size: 18px;
       font-weight: 800;
       cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-      transition: transform 0.14s ease, background 0.14s ease;
+      box-shadow: 0 10px 24px rgba(13, 148, 136, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
 
-    .hud-exit-btn:hover {
-      background: rgba(185, 28, 28, 0.98);
-      transform: translateY(-1px);
+    .btn-teal:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
     }
 
     .hint-space {
@@ -445,18 +443,8 @@
         padding: 7px 8px;
       }
       .heart-icon {
-        width: 15px;
-        height: 15px;
-      }
-      .hud-right-wrap {
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 5px;
-      }
-      .hud-exit-btn {
-        padding: 6px 10px;
-        font-size: 11px;
-        border-radius: 10px;
+        width: 16px;
+        height: 16px;
       }
       .card {
         padding: 24px 18px 20px;
@@ -479,25 +467,22 @@
       <span id="distance-value" class="hud-value">0 m</span>
     </div>
 
-    <div class="hud-right-wrap">
-      <div class="hud-pill hud-right" aria-label="Lives">
-        <svg class="heart-icon" data-heart="0" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-        <svg class="heart-icon" data-heart="1" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-        <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-        <svg class="heart-icon" data-heart="3" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-        <svg class="heart-icon" data-heart="4" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-        </svg>
-      </div>
-      <button id="hud-exit-btn" class="hud-exit-btn embed-only" type="button" aria-label="Exit game">Exit Game</button>
+    <div class="hud-pill hud-right" aria-label="Lives">
+      <svg class="heart-icon" data-heart="0" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="1" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="3" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
+      <svg class="heart-icon" data-heart="4" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
     </div>
   </header>
 
@@ -524,6 +509,21 @@
 
       <button id="start-btn" class="btn-primary" type="button">Start flying</button>
       <button id="exit-start-btn" class="btn-secondary embed-only" type="button">Exit Game</button>
+    </div>
+  </section>
+
+  <!-- Pause Screen (Escape) -->
+  <section id="pause-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="badge">Flight Paused</div>
+      <h1>Paused</h1>
+      <p class="desc">Take a breather in orbit or exit back to the games menu.</p>
+      <div class="pause-actions">
+        <button id="resume-btn" class="btn-teal" type="button">Resume</button>
+        <button id="pause-restart-btn" class="btn-primary" type="button">Restart</button>
+        <button id="exit-pause-btn" class="btn-secondary" type="button">Exit Game</button>
+      </div>
+      <div class="hint-space">Press <strong>Esc</strong> to resume</div>
     </div>
   </section>
 
@@ -637,8 +637,11 @@
       const warpFlashEl = document.getElementById('warp-flash');
 
       const startOverlay = document.getElementById('start-overlay');
+      const pauseOverlay = document.getElementById('pause-overlay');
       const gameoverOverlay = document.getElementById('gameover-overlay');
       const startBtn = document.getElementById('start-btn');
+      const resumeBtn = document.getElementById('resume-btn');
+      const pauseRestartBtn = document.getElementById('pause-restart-btn');
       const restartBtn = document.getElementById('restart-btn');
       const finalScoreEl = document.getElementById('final-score');
       const finalDistanceEl = document.getElementById('final-distance');
@@ -1674,6 +1677,7 @@
       const STATE = {
         START: 'start',
         PLAYING: 'playing',
+        PAUSED: 'paused',
         GAMEOVER: 'gameover'
       };
 
@@ -1744,6 +1748,10 @@
         nextWormholeDistance = 120;
         playerX = 0;
         targetX = 0;
+        keysDown.left = false;
+        keysDown.right = false;
+        activeTouchX = null;
+        popupsEl.innerHTML = '';
         sleighPivot.visible = true;
 
         scoreEl.textContent = '0';
@@ -1754,7 +1762,22 @@
 
         gameState = STATE.PLAYING;
         startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
         gameoverOverlay.classList.add('hidden');
+      }
+
+      function togglePause() {
+        if (gameState === STATE.PLAYING) {
+          gameState = STATE.PAUSED;
+          keysDown.left = false;
+          keysDown.right = false;
+          activeTouchX = null;
+          pauseOverlay.classList.remove('hidden');
+        } else if (gameState === STATE.PAUSED) {
+          gameState = STATE.PLAYING;
+          pauseOverlay.classList.add('hidden');
+          lastTime = performance.now();
+        }
       }
 
       function triggerGameOver() {
@@ -1774,11 +1797,19 @@
 
       // Keyboard input
       window.addEventListener('keydown', (e) => {
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar'].includes(e.key)) {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar', 'Escape'].includes(e.key)) {
           e.preventDefault();
         }
+        if (e.key === 'Escape' || e.code === 'Escape') {
+          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+            togglePause();
+          } else {
+            exitToHub();
+          }
+          return;
+        }
         if (e.code === 'Space' || e.key === ' ') {
-          if (gameState !== STATE.PLAYING) {
+          if (gameState === STATE.START || gameState === STATE.GAMEOVER) {
             startGame();
           }
           return;
@@ -1796,6 +1827,12 @@
       window.addEventListener('keyup', (e) => {
         if (e.key === 'ArrowLeft' || e.code === 'KeyA') keysDown.left = false;
         if (e.key === 'ArrowRight' || e.code === 'KeyD') keysDown.right = false;
+      });
+
+      window.addEventListener('blur', () => {
+        keysDown.left = false;
+        keysDown.right = false;
+        activeTouchX = null;
       });
 
       // Mouse movement steering
@@ -1843,6 +1880,8 @@
       );
 
       startBtn.addEventListener('click', startGame);
+      resumeBtn.addEventListener('click', togglePause);
+      pauseRestartBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
 
       const isEmbedded = window.parent && window.parent !== window;
@@ -1859,9 +1898,19 @@
           window.location.href = './index.html';
         }
       };
-      document.getElementById('hud-exit-btn')?.addEventListener('click', exitToHub);
+      document.getElementById('exit-pause-btn')?.addEventListener('click', exitToHub);
       document.getElementById('exit-start-btn')?.addEventListener('click', exitToHub);
       document.getElementById('exit-gameover-btn')?.addEventListener('click', exitToHub);
+
+      window.addEventListener('message', (event) => {
+        if (event.data?.type === 'parent-escape') {
+          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+            togglePause();
+          } else {
+            exitToHub();
+          }
+        }
+      });
 
       // Resize handler
       window.addEventListener('resize', () => {
@@ -1923,11 +1972,11 @@
 
       function animate(now) {
         requestAnimationFrame(animate);
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        const dt = gameState === STATE.PAUSED ? 0 : Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         elapsedTime += dt;
 
-        const worldSpeed = gameState === STATE.PLAYING ? speed : 12;
+        const worldSpeed = gameState === STATE.PLAYING ? speed : gameState === STATE.PAUSED ? 0 : 12;
 
         if (currentRealm === 'space') {
           // Animate solar system planets and Earth's orbiting moon

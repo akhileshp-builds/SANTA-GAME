@@ -185,6 +185,7 @@ export default class GameScene extends Phaser.Scene {
     this.scale.on('resize', this.onResize);
 
     this.events.once('shutdown', this.cleanup, this);
+    this.events.once('destroy', this.cleanup, this);
   }
 
   setupInputs() {
@@ -721,14 +722,16 @@ export default class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
-    this.scale.off('resize', this.onResize);
+    if (this._cleanedUp) return;
+    this._cleanedUp = true;
+    this.scale?.off('resize', this.onResize);
     this.gestureController?.destroy();
     this.wormhole?.destroy();
     this.hud?.destroy();
-    this.input.keyboard?.off('keydown-SPACE', this.onJumpKey);
-    this.input.keyboard?.off('keydown-UP', this.onJumpKey);
-    this.input.keyboard?.off('keydown-W', this.onJumpKey);
-    this.input.keyboard?.off('keydown-ESC', this.onPauseKey);
-    this.input.keyboard?.off('keydown-P', this.onPauseKey);
+    this.input?.keyboard?.off('keydown-SPACE', this.onJumpKey);
+    this.input?.keyboard?.off('keydown-UP', this.onJumpKey);
+    this.input?.keyboard?.off('keydown-W', this.onJumpKey);
+    this.input?.keyboard?.off('keydown-ESC', this.onPauseKey);
+    this.input?.keyboard?.off('keydown-P', this.onPauseKey);
   }
 }

@@ -142,8 +142,15 @@ window.addEventListener('orientationchange', () => {
 window.addEventListener(
   'keydown',
   (event) => {
-    if (activeMode === 'skyrun' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(event.key)) {
-      event.preventDefault();
+    if (activeMode === 'skyrun') {
+      if (event.key === 'Escape' || event.code === 'Escape') {
+        event.preventDefault();
+        skyRunFrame?.contentWindow?.postMessage({ type: 'parent-escape' }, '*');
+        return;
+      }
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', ' '].includes(event.key)) {
+        event.preventDefault();
+      }
     }
   },
   { passive: false }

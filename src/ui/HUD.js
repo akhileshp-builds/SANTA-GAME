@@ -409,7 +409,14 @@ export default class HUD {
   }
 
   destroy() {
-    this.scene?.tweens?.killTweensOf(this.timerText);
+    const tweens = this.scene?.tweens;
+    if (tweens) {
+      tweens.killTweensOf(this.timerText);
+      tweens.killTweensOf(this.scoreText);
+      tweens.killTweensOf(this.giftsText);
+      tweens.killTweensOf(this.bannerContainer);
+      for (const h of this.hearts || []) tweens.killTweensOf(h);
+    }
     this.container?.destroy();
     this.powerUpContainer?.destroy();
     this.bannerContainer?.destroy();
