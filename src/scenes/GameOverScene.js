@@ -26,8 +26,6 @@ export default class GameOverScene extends Phaser.Scene {
 
   create() {
     const audioManager = this.registry.get('audioManager');
-    const orientationManager = this.registry.get('orientationManager');
-    orientationManager?.setGameplayActive(false);
     audioManager.bindUnlock(this);
 
     const w = this.scale.width;
@@ -41,9 +39,9 @@ export default class GameOverScene extends Phaser.Scene {
     this.add.image(w - Math.min(165, w * 0.16), groundY + 6, 'obs-snowman').setOrigin(0.5, 1).setScale(isPortrait ? 0.9 : 1.05).setDepth(14);
 
     const cardW = Math.min(600, w - 36);
-    const cardH = isPortrait ? 520 : 478;
+    const cardH = isPortrait ? 572 : 526;
     const cx = w / 2;
-    const cy = h / 2 - (isPortrait ? 18 : 10);
+    const cy = h / 2 - (isPortrait ? 14 : 6);
 
     const cardGroup = this.add.container(0, 0).setDepth(30).setAlpha(0).setScale(0.94);
 
@@ -131,18 +129,18 @@ export default class GameOverScene extends Phaser.Scene {
     });
 
     const btnW = Math.min(236, (cardW - 60) / 2);
-    const btnY = cy + cardH / 2 - 52;
+    const btnY = cy + cardH / 2 - 110;
 
     const playAgainBtn = createFestiveButton(this, {
       x: cx - btnW / 2 - 10,
       y: btnY,
       width: btnW,
-      height: 54,
+      height: 52,
       label: '↻  PLAY AGAIN',
       fillColor: 0xd90429,
       hoverColor: 0xf43f5e,
       borderColor: 0xffd166,
-      fontSize: isPortrait ? '18px' : '21px',
+      fontSize: isPortrait ? '18px' : '20px',
       glowAlpha: 0.16,
       onClick: () => {
         this.cameras.main.fadeOut(220, 7, 19, 36);
@@ -156,12 +154,12 @@ export default class GameOverScene extends Phaser.Scene {
       x: cx + btnW / 2 + 10,
       y: btnY,
       width: btnW,
-      height: 54,
+      height: 52,
       label: '🏠  MAIN MENU',
       fillColor: 0x136f63,
       hoverColor: 0x2ec4b6,
       borderColor: 0xbae6fd,
-      fontSize: isPortrait ? '18px' : '20px',
+      fontSize: isPortrait ? '18px' : '19px',
       onClick: () => {
         this.cameras.main.fadeOut(220, 7, 19, 36);
         this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -170,7 +168,20 @@ export default class GameOverScene extends Phaser.Scene {
       }
     });
 
-    cardGroup.add([playAgainBtn, menuBtn]);
+    const exitBtn = createFestiveButton(this, {
+      x: cx,
+      y: btnY + 62,
+      width: Math.min(260, cardW - 60),
+      height: 46,
+      label: '🚪  EXIT GAME',
+      fillColor: 0x334155,
+      hoverColor: 0x475569,
+      borderColor: 0xcbd5e1,
+      fontSize: '18px',
+      onClick: () => this.game.events.emit('exit-to-hub')
+    });
+
+    cardGroup.add([playAgainBtn, menuBtn, exitBtn]);
     this.tweens.add({
       targets: cardGroup,
       alpha: 1,

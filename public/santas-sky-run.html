@@ -298,6 +298,54 @@
       transform: translateY(1px);
     }
 
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 41, 59, 0.92);
+      transform: translateY(-1px);
+    }
+
+    .hud-right-wrap {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-exit-btn {
+      pointer-events: auto;
+      padding: 11px 15px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(252, 165, 165, 0.65);
+      background: rgba(153, 27, 27, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff1f2;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .hud-exit-btn:hover {
+      background: rgba(185, 28, 28, 0.98);
+      transform: translateY(-1px);
+    }
+
     .hint-space {
       margin-top: 12px;
       font-size: 13px;
@@ -334,21 +382,33 @@
 
     @media (max-width: 600px) {
       #hud {
-        padding: 12px 12px;
+        padding: 10px 10px;
       }
       .hud-pill {
-        padding: 8px 12px;
+        padding: 7px 10px;
         border-radius: 12px;
       }
       .hud-value {
-        font-size: 20px;
+        font-size: 18px;
       }
       .hud-center {
-        min-width: 108px;
+        min-width: 96px;
+      }
+      .hud-right {
+        gap: 4px;
+        padding: 8px 9px;
       }
       .heart-icon {
-        width: 22px;
-        height: 22px;
+        width: 17px;
+        height: 17px;
+      }
+      .hud-right-wrap {
+        gap: 6px;
+      }
+      .hud-exit-btn {
+        padding: 8px 10px;
+        font-size: 11px;
+        border-radius: 10px;
       }
       .card {
         padding: 24px 18px 20px;
@@ -371,16 +431,19 @@
       <span id="distance-value" class="hud-value">0 m</span>
     </div>
 
-    <div class="hud-pill hud-right" aria-label="Lives">
-      <svg class="heart-icon" data-heart="0" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-      </svg>
-      <svg class="heart-icon" data-heart="1" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-      </svg>
-      <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
-        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-      </svg>
+    <div class="hud-right-wrap">
+      <div class="hud-pill hud-right" aria-label="Lives">
+        <svg class="heart-icon" data-heart="0" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <svg class="heart-icon" data-heart="1" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <button id="hud-exit-btn" class="hud-exit-btn embed-only" type="button" aria-label="Exit game">Exit Game</button>
     </div>
   </header>
 
@@ -404,6 +467,7 @@
       </div>
 
       <button id="start-btn" class="btn-primary" type="button">Start flying</button>
+      <button id="exit-start-btn" class="btn-secondary embed-only" type="button">Exit Game</button>
       <div class="hint-space">Press <strong>Space</strong> anytime to launch</div>
     </div>
   </section>
@@ -431,6 +495,7 @@
       </div>
 
       <button id="restart-btn" class="btn-primary" type="button">Start flying</button>
+      <button id="exit-gameover-btn" class="btn-secondary embed-only" type="button">Exit Game</button>
       <div class="hint-space">Press <strong>Space</strong> to fly again</div>
     </div>
   </section>
@@ -1319,6 +1384,24 @@
 
       startBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
+
+      const isEmbedded = window.parent && window.parent !== window;
+      const hasOpener = Boolean(window.opener && !window.opener.closed);
+      const exitToHub = () => {
+        if (isEmbedded) {
+          const targetOrigin = window.location.origin && window.location.origin !== 'null'
+            ? window.location.origin
+            : '*';
+          window.parent.postMessage({ type: 'exit-to-hub' }, targetOrigin);
+        } else if (hasOpener) {
+          window.close();
+        } else {
+          window.location.href = './index.html';
+        }
+      };
+      document.getElementById('hud-exit-btn')?.addEventListener('click', exitToHub);
+      document.getElementById('exit-start-btn')?.addEventListener('click', exitToHub);
+      document.getElementById('exit-gameover-btn')?.addEventListener('click', exitToHub);
 
       // Resize handler
       window.addEventListener('resize', () => {

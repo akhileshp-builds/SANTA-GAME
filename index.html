@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#071324" />
-  <title>North Pole Arcade — Santa Games</title>
+  <title>Santa's Holiday Games</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -17,7 +17,6 @@
       <div class="hub-snow" aria-hidden="true"></div>
       <div class="hub-inner">
         <header class="hub-header">
-          <span class="hub-pill">North Pole Arcade • 2 Festive Games</span>
           <h1>Santa's Holiday Games</h1>
           <p class="hub-subtitle">Pick your festive adventure below — dash on foot in 2D or fly Santa's sleigh in 3D!</p>
         </header>
@@ -26,7 +25,6 @@
           <!-- Game 1: Existing Phaser 3 Game -->
           <article class="game-card card-adventure">
             <div class="card-banner banner-adventure">
-              <div class="card-tag">2D Side-Scrolling Runner • Phaser 3</div>
               <div class="card-emblem" aria-hidden="true">🎅🎁</div>
             </div>
             <div class="card-body">
@@ -47,7 +45,6 @@
           <!-- Game 2: New Three.js 3D Endless Sleigh Runner -->
           <article class="game-card card-skyrun">
             <div class="card-banner banner-skyrun">
-              <div class="card-tag">3D Endless Sleigh Runner • Three.js</div>
               <div class="card-emblem" aria-hidden="true">🛷✨</div>
             </div>
             <div class="card-body">
@@ -76,32 +73,6 @@
     <div id="sky-run-container" class="hidden" aria-label="Santa's Sky Run Game">
       <iframe id="sky-run-frame" title="Santa's Sky Run" allow="autoplay"></iframe>
     </div>
-
-    <!-- Rotate Your Device Overlay (Mobile / Tablet Portrait Fallback) -->
-    <div id="rotate-overlay" class="rotate-overlay hidden" aria-hidden="true" role="dialog" aria-labelledby="rotate-heading">
-      <div class="rotate-card">
-        <div class="rotate-phone-wrap" aria-hidden="true">
-          <svg class="rotate-phone-svg" viewBox="0 0 120 120" fill="none">
-            <rect x="34" y="18" width="52" height="84" rx="10" fill="#0b192e" stroke="#ffd166" stroke-width="4"/>
-            <rect x="40" y="28" width="40" height="58" rx="4" fill="#17345e"/>
-            <circle cx="60" cy="94" r="3.5" fill="#ffd166"/>
-            <path d="M52 23h16" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
-            <path d="M50 56l7 7 13-14" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <svg class="rotate-arrow-svg" viewBox="0 0 140 140" fill="none">
-            <path d="M26 70a44 44 0 0 1 78-27" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 5"/>
-            <path d="M98 34l9 11-14 2" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <h2 id="rotate-heading">Rotate Your Device</h2>
-        <p>Turn your device sideways for the best Christmas adventure!</p>
-      </div>
-    </div>
-
-    <!-- Return to Two-Game Selector -->
-    <button id="back-to-hub-btn" class="hidden" type="button" aria-label="Back to all games">
-      ← All Games
-    </button>
   </main>
 
   <script type="module" src="/src/main.js"></script>

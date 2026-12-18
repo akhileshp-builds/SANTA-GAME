@@ -24,7 +24,6 @@ export default class GameScene extends Phaser.Scene {
   create() {
     this.audioManager = this.registry.get('audioManager');
     this.scoreManager = this.registry.get('scoreManager');
-    this.orientationManager = this.registry.get('orientationManager');
     this.scoreManager.reset();
 
     this.audioManager.bindUnlock(this);
@@ -33,7 +32,6 @@ export default class GameScene extends Phaser.Scene {
     this.lives = GAMEPLAY.INITIAL_LIVES;
     this.timeRemaining = GAMEPLAY.INITIAL_TIME_SECONDS;
     this.isPaused = false;
-    this.isOrientationPaused = false;
     this.isGameOver = false;
     this.giftStreakCounter = 0;
 
@@ -121,13 +119,9 @@ export default class GameScene extends Phaser.Scene {
     this.buildPauseOverlay();
     this.setupInputs();
 
-    // Show starting zone banner & activate orientation monitoring for gameplay
+    // Show starting zone banner
     this.hud.showZoneBanner(this.scoreManager.getCurrentZone().name);
     this.cameras.main.fadeIn(240, 7, 19, 36);
-
-    this.onOrientationPause = (shouldPause) => this.setOrientationPaused(shouldPause);
-    this.game.events.on('orientation-pause', this.onOrientationPause);
-    this.orientationManager?.setGameplayActive(true);
 
     this.onResize = (gameSize) => {
       if (!this.scene.isActive('GameScene')) return;
@@ -180,13 +174,13 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.onJumpKey = () => {
-      if (!this.isPaused && !this.isOrientationPaused && !this.isGameOver) {
+      if (!this.isPaused && !this.isGameOver) {
         this.triggerJump();
       }
     };
 
     this.onPauseKey = () => {
-      if (!this.isGameOver && !this.isOrientationPaused) {
+      if (!this.isGameOver) {
         this.togglePause();
       }
     };
@@ -198,7 +192,7 @@ export default class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-P', this.onPauseKey);
 
     this.gestureController = new GestureController(this, {
-      canProcess: () => !this.isPaused && !this.isOrientationPaused && !this.isGameOver,
+      canProcess: () => !this.isPaused && !this.isGameOver,
       getTopExclusionY: () => this.hud?.getTopExclusionY() ?? 88,
       onJump: () => this.triggerJump(),
       onSlide: () => this.triggerGestureSlide(),
@@ -259,29 +253,13 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
-  setOrientationPaused(shouldPause) {
-    if (this.isGameOver) return;
-    if (shouldPause === this.isOrientationPaused) return;
-    this.isOrientationPaused = Boolean(shouldPause);
-
-    if (this.isOrientationPaused) {
-      this.gestureController?.reset();
-      this.physics.pause();
-      this.anims.pauseAll();
-      this.audioManager.setMusicDuck(true);
-    } else if (!this.isPaused) {
-      this.physics.resume();
-      this.anims.resumeAll();
-      this.audioManager.setMusicDuck(false);
-    }
-  }
-
   buildPauseOverlay() {
     const w = this.scale.width;
     const h = this.scale.height;
     const cx = w / 2;
     const cy = h / 2;
     const cardW = Math.min(430, w - 48);
+    const cardH = 440;
 
     this.pauseOverlay = this.add.container(0, 0).setDepth(300).setVisible(false);
 
@@ -292,43 +270,43 @@ export default class GameScene extends Phaser.Scene {
 
     const cardGlow = this.add.graphics();
     cardGlow.fillStyle(0xffd166, 0.08);
-    cardGlow.fillRoundedRect(-cardW / 2 - 6, -196, cardW + 12, 392, 30);
+    cardGlow.fillRoundedRect(-cardW / 2 - 6, -cardH / 2 - 6, cardW + 12, cardH + 12, 30);
 
     const card = this.add.graphics();
     card.fillStyle(0x071429, 0.96);
-    card.fillRoundedRect(-cardW / 2, -190, cardW, 380, 24);
+    card.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
     card.lineStyle(3, 0xffd166, 0.92);
-    card.strokeRoundedRect(-cardW / 2, -190, cardW, 380, 24);
+    card.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
 
-    const title = this.add.text(0, -135, 'Game Paused', {
+    const title = this.add.text(0, -165, 'Game Paused', {
       fontFamily: 'Mountains of Christmas, Fredoka, serif',
-      fontSize: '44px',
+      fontSize: '42px',
       fontStyle: 'bold',
       color: '#ffd166'
     }).setOrigin(0.5);
 
     const resumeBtn = createFestiveButton(this, {
       x: 0,
-      y: -55,
-      width: 244,
-      height: 52,
+      y: -90,
+      width: 248,
+      height: 50,
       label: '▶  RESUME',
       fillColor: 0x136f63,
       hoverColor: 0x2ec4b6,
-      fontSize: '21px',
+      fontSize: '20px',
       glowAlpha: 0.14,
       onClick: () => this.togglePause()
     });
 
     const restartBtn = createFestiveButton(this, {
       x: 0,
-      y: 12,
-      width: 244,
-      height: 50,
+      y: -26,
+      width: 248,
+      height: 48,
       label: '↻  RESTART',
       fillColor: 0xd90429,
       hoverColor: 0xef233c,
-      fontSize: '20px',
+      fontSize: '19px',
       onClick: () => {
         this.physics.resume();
         this.anims.resumeAll();
@@ -339,8 +317,8 @@ export default class GameScene extends Phaser.Scene {
 
     this.pauseSoundBtn = createFestiveButton(this, {
       x: 0,
-      y: 76,
-      width: 244,
+      y: 36,
+      width: 248,
       height: 48,
       label: this.getPauseSoundText(),
       fillColor: 0x1d3557,
@@ -356,8 +334,8 @@ export default class GameScene extends Phaser.Scene {
 
     const menuBtn = createFestiveButton(this, {
       x: 0,
-      y: 140,
-      width: 244,
+      y: 98,
+      width: 248,
       height: 48,
       label: '🏠  MAIN MENU',
       fillColor: 0x334155,
@@ -372,7 +350,25 @@ export default class GameScene extends Phaser.Scene {
       }
     });
 
-    this.pauseCardGroup.add([cardGlow, card, title, resumeBtn, restartBtn, this.pauseSoundBtn, menuBtn]);
+    const exitBtn = createFestiveButton(this, {
+      x: 0,
+      y: 160,
+      width: 248,
+      height: 48,
+      label: '🚪  EXIT GAME',
+      fillColor: 0x7f1d1d,
+      hoverColor: 0x991b1b,
+      borderColor: 0xfca5a5,
+      fontSize: '18px',
+      onClick: () => {
+        this.physics.resume();
+        this.anims.resumeAll();
+        this.audioManager.setMusicDuck(false);
+        this.game.events.emit('exit-to-hub');
+      }
+    });
+
+    this.pauseCardGroup.add([cardGlow, card, title, resumeBtn, restartBtn, this.pauseSoundBtn, menuBtn, exitBtn]);
     this.pauseOverlay.add([dimmer, this.pauseCardGroup]);
   }
 
@@ -388,7 +384,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.isGameOver) return;
     this.isPaused = !this.isPaused;
     this.pauseOverlay.setVisible(this.isPaused);
-    this.audioManager.setMusicDuck(this.isPaused || this.isOrientationPaused);
+    this.audioManager.setMusicDuck(this.isPaused);
 
     if (this.isPaused) {
       this.gestureController?.reset();
@@ -405,7 +401,7 @@ export default class GameScene extends Phaser.Scene {
           ease: 'Back.easeOut'
         });
       }
-    } else if (!this.isOrientationPaused) {
+    } else {
       this.physics.resume();
       this.anims.resumeAll();
     }
@@ -580,7 +576,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.isPaused || this.isOrientationPaused || this.isGameOver) return;
+    if (this.isPaused || this.isGameOver) return;
 
     // Cap delta to prevent large physics jumps when switching browser tabs
     const clampedDelta = Math.min(delta, 50);
@@ -664,8 +660,6 @@ export default class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
-    this.orientationManager?.setGameplayActive(false);
-    this.game.events.off('orientation-pause', this.onOrientationPause);
     this.scale.off('resize', this.onResize);
     this.gestureController?.destroy();
     this.hud?.destroy();

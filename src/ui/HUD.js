@@ -1,9 +1,8 @@
 import { GAMEPLAY, POWERUP_CONFIG } from '../config/gameConfig.js';
 
 /**
- * Clean, modern Christmas gaming HUD optimized for landscape phones, tablets, and desktops.
- * Displays Score, Best Score, Gifts, Countdown Timer (with low-time warning), Zone, Lives,
- * Active Power-Ups, Sound toggle, and Pause button (no arrow touch pads).
+ * Responsive Christmas gaming HUD supporting both Portrait mobile (`w < 820`)
+ * and Landscape/Desktop (`w >= 820`) without arrow touch pads.
  */
 export default class HUD {
   constructor(scene, callbacks) {
@@ -24,13 +23,123 @@ export default class HUD {
   buildTopBar() {
     const s = this.scene;
     const w = s.scale.width;
-    const compact = w < 900;
+    const isPortrait = w < 820;
 
+    if (isPortrait) {
+      // Portrait 2-row header (fits 640px width cleanly with zero overlap)
+      const scoreBg = s.add.graphics();
+      scoreBg.fillStyle(0x071429, 0.84);
+      scoreBg.fillRoundedRect(14, 14, 206, 64, 15);
+      scoreBg.lineStyle(2, 0xffd166, 0.6);
+      scoreBg.strokeRoundedRect(14, 14, 206, 64, 15);
+
+      const scoreLabel = s.add.text(26, 21, 'SCORE', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#bae6fd'
+      });
+
+      this.bestScoreText = s.add.text(208, 21, 'BEST 0', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#fef08a'
+      }).setOrigin(1, 0);
+
+      this.scoreText = s.add.text(26, 37, '0', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '25px',
+        fontStyle: 'bold',
+        color: '#ffd166'
+      });
+
+      this.multiplierBadge = s.add.text(208, 41, '2X', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        backgroundColor: '#10b981',
+        padding: { x: 7, y: 2 }
+      }).setOrigin(1, 0).setVisible(false);
+
+      // Center Timer & Zone
+      const timerW = 168;
+      const timerX = w / 2 - timerW / 2;
+      this.timerBg = s.add.graphics();
+      this.timerFrameGeom = { x: timerX, y: 14, w: timerW, h: 64 };
+      this.drawTimerFrame(timerX, 14, timerW, 64, 0xf8fafc, 0.35);
+
+      this.timerText = s.add.text(w / 2, 35, '01:00', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '26px',
+        fontStyle: 'bold',
+        color: '#ffffff'
+      }).setOrigin(0.5);
+
+      this.zoneText = s.add.text(w / 2, 62, 'North Pole', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#93c5fd'
+      }).setOrigin(0.5);
+
+      // Top-Right Sound & Pause Buttons
+      this.soundBtn = this.createIconButton(w - 94, 46, 23, this.getSoundIcon(), () => this.callbacks.onToggleSound());
+      this.pauseBtn = this.createIconButton(w - 38, 46, 23, '⏸', () => this.callbacks.onTogglePause());
+
+      // Row 2: Gifts (left) & Lives (right)
+      const giftBg = s.add.graphics();
+      giftBg.fillStyle(0x071429, 0.82);
+      giftBg.fillRoundedRect(14, 86, 152, 48, 13);
+      giftBg.lineStyle(1.8, 0x2ec4b6, 0.58);
+      giftBg.strokeRoundedRect(14, 86, 152, 48, 13);
+
+      const giftIcon = s.add.image(38, 110, 'gift-red').setScale(0.46);
+      const giftLabel = s.add.text(60, 92, 'GIFTS', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#a7f3d0'
+      });
+      this.giftsText = s.add.text(60, 106, '0', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#ffffff'
+      });
+
+      const livesBg = s.add.graphics();
+      livesBg.fillStyle(0x071429, 0.82);
+      livesBg.fillRoundedRect(w - 166, 86, 152, 48, 13);
+      livesBg.lineStyle(1.8, 0xef233c, 0.58);
+      livesBg.strokeRoundedRect(w - 166, 86, 152, 48, 13);
+
+      this.hearts = [];
+      for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
+        const h = s.add.image(w - 134 + i * 44, 110, 'ui-heart').setScale(0.88);
+        this.hearts.push(h);
+      }
+
+      this.container.add([
+        scoreBg, scoreLabel, this.bestScoreText, this.scoreText, this.multiplierBadge,
+        this.timerBg, this.timerText, this.zoneText,
+        this.soundBtn.bg, this.soundBtn.label,
+        this.pauseBtn.bg, this.pauseBtn.label,
+        giftBg, giftIcon, giftLabel, this.giftsText,
+        livesBg, ...this.hearts
+      ]);
+      this.topExclusionY = 142;
+      this.powerUpStartY = 146;
+      return;
+    }
+
+    // Wide / Landscape single-row header
+    const compact = w < 960;
     const topY = 14;
     const barH = compact ? 64 : 70;
     this.topExclusionY = topY + barH + 8;
 
-    // 1. Score + Best Score Card (Top-Left)
     const scoreW = compact ? 196 : 244;
     const scoreX = 16;
     const scoreBg = s.add.graphics();
@@ -70,7 +179,6 @@ export default class HUD {
       padding: { x: 8, y: 2 }
     }).setOrigin(1, 0).setVisible(false);
 
-    // 2. Gifts Collected Card
     const giftX = scoreX + scoreW + 12;
     const giftW = compact ? 116 : 142;
     const giftBg = s.add.graphics();
@@ -94,12 +202,11 @@ export default class HUD {
       color: '#ffffff'
     });
 
-    // 3. Countdown Timer + Zone Card (Top-Center)
     const timerW = compact ? 190 : 254;
     const timerX = w / 2 - timerW / 2;
     this.timerBg = s.add.graphics();
-    this.drawTimerFrame(timerX, topY, timerW, barH, 0xf8fafc, 0.35);
     this.timerFrameGeom = { x: timerX, y: topY, w: timerW, h: barH };
+    this.drawTimerFrame(timerX, topY, timerW, barH, 0xf8fafc, 0.35);
 
     this.timerText = s.add.text(w / 2, topY + (compact ? 24 : 26), '01:00', {
       fontFamily: 'Fredoka, sans-serif',
@@ -115,7 +222,6 @@ export default class HUD {
       color: '#93c5fd'
     }).setOrigin(0.5);
 
-    // 4. Lives Card + Sound & Pause Buttons (Top-Right)
     const btnRadius = 25;
     const pauseX = w - 42;
     const soundX = w - 102;
@@ -213,7 +319,7 @@ export default class HUD {
 
   buildPowerUpPanel() {
     const s = this.scene;
-    this.powerUpContainer = s.add.container(16, this.powerUpStartY).setDepth(100);
+    this.powerUpContainer = s.add.container(14, this.powerUpStartY).setDepth(100);
 
     Object.entries(POWERUP_CONFIG).forEach(([type, cfg]) => {
       const row = s.add.container(0, 0).setVisible(false);

@@ -15,9 +15,7 @@ export default class MainMenuScene extends Phaser.Scene {
   create() {
     const audioManager = this.registry.get('audioManager');
     const scoreManager = this.registry.get('scoreManager');
-    const orientationManager = this.registry.get('orientationManager');
 
-    orientationManager?.setGameplayActive(false);
     audioManager.bindUnlock(this);
     audioManager.startMusic(this, 0.34);
 
@@ -65,8 +63,8 @@ export default class MainMenuScene extends Phaser.Scene {
       ease: 'Sine.easeInOut'
     });
 
-    const titleY = isPortrait ? h * 0.20 : 138;
-    const titleSize = isPortrait ? '56px' : '74px';
+    const titleY = isPortrait ? h * 0.17 : 120;
+    const titleSize = isPortrait ? '56px' : '70px';
 
     const titleShadow = this.add.text(w / 2 + 4, titleY + 5, "Santa's Christmas\nAdventure", {
       fontFamily: 'Mountains of Christmas, Fredoka, Georgia, serif',
@@ -97,10 +95,10 @@ export default class MainMenuScene extends Phaser.Scene {
       ease: 'Sine.easeInOut'
     });
 
-    const subY = titleY + (isPortrait ? 102 : 106);
+    const subY = titleY + (isPortrait ? 98 : 100);
     this.add.text(w / 2, subY, 'Dash through the snowy North Pole, gather gifts & beat midnight!', {
       fontFamily: 'Nunito, Segoe UI, sans-serif',
-      fontSize: isPortrait ? '16px' : '19px',
+      fontSize: isPortrait ? '16px' : '18px',
       fontStyle: 'bold',
       color: '#e0f2fe',
       wordWrap: { width: Math.min(540, w - 48) },
@@ -109,7 +107,7 @@ export default class MainMenuScene extends Phaser.Scene {
 
     // High Score & Best Gifts Trophy Pill
     const pillW = Math.min(440, w - 48);
-    const pillY = subY + (isPortrait ? 58 : 48);
+    const pillY = subY + (isPortrait ? 54 : 46);
     const statsBg = this.add.graphics().setDepth(30);
     statsBg.fillStyle(0x071429, 0.84);
     statsBg.fillRoundedRect(w / 2 - pillW / 2, pillY - 22, pillW, 44, 22);
@@ -128,20 +126,20 @@ export default class MainMenuScene extends Phaser.Scene {
       }
     ).setOrigin(0.5).setDepth(31);
 
-    const btnBaseY = isPortrait ? pillY + 86 : 374;
-    const btnStep = isPortrait ? 82 : 76;
+    const btnBaseY = isPortrait ? pillY + 76 : 338;
+    const btnStep = isPortrait ? 72 : 66;
 
     // Primary Focal CTA: PLAY GAME
     this.playBtn = createFestiveButton(this, {
       x: w / 2,
       y: btnBaseY,
       width: Math.min(326, w - 56),
-      height: 68,
+      height: isPortrait ? 66 : 62,
       label: '▶  PLAY GAME',
       fillColor: 0xd90429,
       hoverColor: 0xf43f5e,
       borderColor: 0xffd166,
-      fontSize: '27px',
+      fontSize: isPortrait ? '27px' : '25px',
       glowAlpha: 0.22,
       onClick: () => this.handlePlayClick()
     }).setDepth(35);
@@ -157,31 +155,44 @@ export default class MainMenuScene extends Phaser.Scene {
 
     createFestiveButton(this, {
       x: w / 2,
-      y: btnBaseY + btnStep + 4,
+      y: btnBaseY + btnStep + 2,
       width: Math.min(280, w - 80),
-      height: 52,
+      height: 50,
       label: '📖  INSTRUCTIONS',
       fillColor: 0x136f63,
       hoverColor: 0x2ec4b6,
       borderColor: 0xbae6fd,
-      fontSize: '19px',
+      fontSize: '18px',
       onClick: () => this.openInstructions()
     }).setDepth(35);
 
     this.soundBtn = createFestiveButton(this, {
       x: w / 2,
-      y: btnBaseY + btnStep * 2,
+      y: btnBaseY + btnStep * 2 - 4,
       width: Math.min(280, w - 80),
-      height: 50,
+      height: 48,
       label: this.getSoundLabel(audioManager.isMuted()),
       fillColor: 0x1d3557,
       hoverColor: 0x2a4a78,
       borderColor: 0x93c5fd,
-      fontSize: '18px',
+      fontSize: '17px',
       onClick: () => {
         const muted = audioManager.toggleMute(this);
         this.soundBtn.setLabel(this.getSoundLabel(muted));
       }
+    }).setDepth(35);
+
+    createFestiveButton(this, {
+      x: w / 2,
+      y: btnBaseY + btnStep * 3 - 10,
+      width: Math.min(280, w - 80),
+      height: 46,
+      label: '🚪  EXIT GAME',
+      fillColor: 0x334155,
+      hoverColor: 0x475569,
+      borderColor: 0xcbd5e1,
+      fontSize: '17px',
+      onClick: () => this.game.events.emit('exit-to-hub')
     }).setDepth(35);
 
     this.buildInstructionsModal();
@@ -203,20 +214,10 @@ export default class MainMenuScene extends Phaser.Scene {
     if (this.isLaunchingGame) return;
     this.isLaunchingGame = true;
 
-    const orientationManager = this.registry.get('orientationManager');
-    const launchGameScene = () => {
-      if (!this.scene.isActive('MainMenuScene')) return;
-      this.cameras.main.fadeOut(220, 7, 19, 36);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        this.scene.start('GameScene');
-      });
-    };
-
-    if (orientationManager) {
-      orientationManager.ensureLandscapeAndStart(launchGameScene);
-    } else {
-      launchGameScene();
-    }
+    this.cameras.main.fadeOut(220, 7, 19, 36);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      this.scene.start('GameScene');
+    });
   }
 
   getSoundLabel(muted) {

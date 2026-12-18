@@ -3,25 +3,27 @@ import assert from 'node:assert/strict';
 import { computeResponsiveSize, getGroundY, ZONES } from '../src/config/gameConfig.js';
 import ScoreManager from '../src/systems/ScoreManager.js';
 
-test('Responsive sizing handles mobile phones, tablets, and desktop viewports cleanly', () => {
-  const androidLandscape = computeResponsiveSize(915, 412);
-  assert.equal(androidLandscape.isPortrait, false);
-  assert.equal(androidLandscape.height, 720);
-  assert.ok(androidLandscape.width >= 1200);
+test('Responsive sizing handles mobile portrait, tablet, and desktop viewports cleanly', () => {
+  const iphonePortrait = computeResponsiveSize(390, 844);
+  assert.equal(iphonePortrait.isPortrait, true);
+  assert.equal(iphonePortrait.width, 640);
+  assert.ok(iphonePortrait.height >= 1300);
+  assert.equal(getGroundY(iphonePortrait.height), iphonePortrait.height - 155);
 
-  const iphoneLandscape = computeResponsiveSize(844, 390);
-  assert.equal(iphoneLandscape.isPortrait, false);
-  assert.equal(getGroundY(iphoneLandscape.height), 612);
+  const androidPortrait = computeResponsiveSize(412, 915);
+  assert.equal(androidPortrait.isPortrait, true);
+  assert.equal(androidPortrait.width, 640);
+  assert.equal(getGroundY(androidPortrait.height), androidPortrait.height - 155);
 
-  const ipadLandscape = computeResponsiveSize(1024, 768);
-  assert.equal(ipadLandscape.isPortrait, false);
-  assert.equal(ipadLandscape.height, 720);
-  assert.equal(ipadLandscape.width, 960);
+  const ipadPortrait = computeResponsiveSize(768, 1024);
+  assert.equal(ipadPortrait.isPortrait, true);
+  assert.equal(ipadPortrait.width, 640);
 
   const desktop = computeResponsiveSize(1920, 1080);
   assert.equal(desktop.isPortrait, false);
   assert.equal(desktop.width, 1280);
   assert.equal(desktop.height, 720);
+  assert.equal(getGroundY(desktop.height), 612);
 });
 
 test('ScoreManager: handles gifts, 2x multiplier, coins, and zone progression', () => {

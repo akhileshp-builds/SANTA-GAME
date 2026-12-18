@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { createPhaserConfig, computeResponsiveSize, STORAGE_KEYS } from './config/gameConfig.js';
-import OrientationManager from './systems/OrientationManager.js';
 import BootScene from './scenes/BootScene.js';
 import PreloadScene from './scenes/PreloadScene.js';
 import MainMenuScene from './scenes/MainMenuScene.js';
@@ -13,7 +12,6 @@ const hubEl = document.getElementById('arcade-hub');
 const adventureContainer = document.getElementById('game-container');
 const skyRunContainer = document.getElementById('sky-run-container');
 const skyRunFrame = document.getElementById('sky-run-frame');
-const backBtn = document.getElementById('back-to-hub-btn');
 
 const playAdventureBtn = document.getElementById('play-adventure-btn');
 const playSkyRunBtn = document.getElementById('play-skyrun-btn');
@@ -49,13 +47,6 @@ const syncGameSize = () => {
   phaserGame.scale.refresh();
 };
 
-const orientationManager = new OrientationManager({
-  onResize: syncGameSize,
-  onPauseChange: (shouldPause) => {
-    phaserGame?.events?.emit('orientation-pause', shouldPause);
-  }
-});
-
 const destroyPhaserGame = () => {
   if (!phaserGame) return;
   try {
@@ -70,14 +61,11 @@ const destroyPhaserGame = () => {
 };
 
 const showHub = () => {
-  orientationManager.setSessionActive(false);
-  orientationManager.unlockOrientation();
   destroyPhaserGame();
   skyRunFrame.src = 'about:blank';
 
   adventureContainer.classList.add('hidden');
   skyRunContainer.classList.add('hidden');
-  backBtn.classList.add('hidden');
   hubEl.classList.remove('hidden');
 
   activeMode = 'hub';
@@ -95,10 +83,7 @@ const launchAdventure = () => {
   hubEl.classList.add('hidden');
   skyRunContainer.classList.add('hidden');
   adventureContainer.classList.remove('hidden');
-  backBtn.classList.remove('hidden');
   activeMode = 'adventure';
-
-  orientationManager.setSessionActive(true);
 
   const vp0 = getViewportSize();
   const initialLogical = computeResponsiveSize(vp0.w, vp0.h);
@@ -110,7 +95,7 @@ const launchAdventure = () => {
   config.scale.mode = Phaser.Scale.FIT;
 
   phaserGame = new Phaser.Game(config);
-  phaserGame.registry.set('orientationManager', orientationManager);
+  phaserGame.events.once('exit-to-hub', showHub);
   window.focus();
 };
 
@@ -120,10 +105,9 @@ const launchSkyRun = () => {
   hubEl.classList.add('hidden');
   adventureContainer.classList.add('hidden');
   skyRunContainer.classList.remove('hidden');
-  backBtn.classList.remove('hidden');
   activeMode = 'skyrun';
 
-  skyRunFrame.src = './santas-sky-run.html';
+  skyRunFrame.src = `./santas-sky-run.html?v=${Date.now()}`;
   skyRunFrame.addEventListener(
     'load',
     () => {
@@ -139,14 +123,21 @@ const launchSkyRun = () => {
 
 playAdventureBtn?.addEventListener('click', launchAdventure);
 playSkyRunBtn?.addEventListener('click', launchSkyRun);
-backBtn?.addEventListener('click', showHub);
+
+window.addEventListener('message', (event) => {
+  const sameOrigin = event.origin === window.location.origin;
+  const fromSkyRunFrame = event.source === skyRunFrame?.contentWindow;
+  if ((sameOrigin || fromSkyRunFrame) && event.data?.type === 'exit-to-hub') {
+    showHub();
+  }
+});
 
 window.addEventListener('resize', syncGameSize);
 window.addEventListener('orientationchange', () => {
   setTimeout(syncGameSize, 140);
 });
 
-// Prevent arrow keys & spacebar from scrolling the browser page in non-Phaser mode;
+// Prevent arrow keys & spacebar from scrolling the browser page in Sky Run mode;
 // Phaser's KeyboardManager ignores events if defaultPrevented is already true before it runs.
 window.addEventListener(
   'keydown',
