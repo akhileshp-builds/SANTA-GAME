@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { POWERUP_CONFIG } from '../config/gameConfig.js';
+import { deactivateArcadeEntity } from './entityHelpers.js';
 
 /**
  * Pooled collectible power-up ornament (Magnet, Shield, Speed Boost, 2x Multiplier).
@@ -31,12 +32,7 @@ export default class PowerUp extends Phaser.Physics.Arcade.Sprite {
   }
 
   deactivate() {
-    this.setActive(false);
-    this.setVisible(false);
-    if (this.body) {
-      this.body.enable = false;
-      this.body.setVelocity(0, 0);
-    }
+    deactivateArcadeEntity(this);
   }
 
   updateMovement(scrollSpeed, deltaSeconds, timeMs) {

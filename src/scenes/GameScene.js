@@ -10,7 +10,7 @@ import Wormhole from '../entities/Wormhole.js';
 import SpawnManager from '../systems/SpawnManager.js';
 import GestureController from '../systems/GestureController.js';
 import HUD from '../ui/HUD.js';
-import { createFestiveButton } from '../ui/FestiveUI.js';
+import { createFestiveButton, createFestiveCard } from '../ui/FestiveUI.js';
 
 /**
  * Core gameplay scene: handles Santa controls, scrolling parallax world,
@@ -44,12 +44,7 @@ export default class GameScene extends Phaser.Scene {
     this.groundY = getGroundY(h);
 
     // 1. Backdrop (Snowy North Pole + Earth's Core) & Physics Ground
-    this.backdrop = new WinterBackdrop(this, {
-      showLights: false,
-      snowCount: 70,
-      enableCore: true,
-      initialRealm: this.currentRealm
-    });
+    this.createBackdrop();
 
     this.groundBody = this.add.rectangle(w / 2, this.groundY + 120, w * 3, 240, 0x000000, 0);
     this.physics.add.existing(this.groundBody, true);
@@ -125,15 +120,7 @@ export default class GameScene extends Phaser.Scene {
     );
 
     // 6. HUD & Pause Modal
-    this.hud = new HUD(this, {
-      onTogglePause: () => this.togglePause(),
-      onToggleSound: () => {
-        this.audioManager.toggleMute(this);
-        this.hud.refreshSoundIcon();
-        this.refreshPauseSoundButton();
-      }
-    });
-
+    this.createHud();
     this.buildPauseOverlay();
     this.setupInputs();
 
@@ -156,26 +143,12 @@ export default class GameScene extends Phaser.Scene {
         Math.max(280, nw * 0.74)
       );
 
-      this.backdrop?.destroy();
-      this.backdrop = new WinterBackdrop(this, {
-        showLights: false,
-        snowCount: 70,
-        enableCore: true,
-        initialRealm: this.currentRealm
-      });
+      this.createBackdrop();
       if (this.wormhole?.active) {
         this.wormhole.baseY = this.groundY - (this.wormhole.isGround ? 68 : 210);
       }
 
-      this.hud?.destroy();
-      this.hud = new HUD(this, {
-        onTogglePause: () => this.togglePause(),
-        onToggleSound: () => {
-          this.audioManager.toggleMute(this);
-          this.hud.refreshSoundIcon();
-          this.refreshPauseSoundButton();
-        }
-      });
+      this.createHud();
       this.syncHudSnapshot();
 
       this.pauseOverlay?.destroy();
@@ -186,6 +159,28 @@ export default class GameScene extends Phaser.Scene {
 
     this.events.once('shutdown', this.cleanup, this);
     this.events.once('destroy', this.cleanup, this);
+  }
+
+  createBackdrop() {
+    this.backdrop?.destroy();
+    this.backdrop = new WinterBackdrop(this, {
+      showLights: false,
+      snowCount: 70,
+      enableCore: true,
+      initialRealm: this.currentRealm
+    });
+  }
+
+  createHud() {
+    this.hud?.destroy();
+    this.hud = new HUD(this, {
+      onTogglePause: () => this.togglePause(),
+      onToggleSound: () => {
+        this.audioManager.toggleMute(this);
+        this.hud.refreshSoundIcon();
+        this.refreshPauseSoundButton();
+      }
+    });
   }
 
   setupInputs() {
@@ -295,15 +290,14 @@ export default class GameScene extends Phaser.Scene {
 
     this.pauseCardGroup = this.add.container(cx, cy);
 
-    const cardGlow = this.add.graphics();
-    cardGlow.fillStyle(0xffd166, 0.08);
-    cardGlow.fillRoundedRect(-cardW / 2 - 6, -cardH / 2 - 6, cardW + 12, cardH + 12, 30);
-
-    const card = this.add.graphics();
-    card.fillStyle(0x071429, 0.96);
-    card.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
-    card.lineStyle(3, 0xffd166, 0.92);
-    card.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+    const card = createFestiveCard(this, {
+      x: 0,
+      y: 0,
+      width: cardW,
+      height: cardH,
+      fillAlpha: 0.96,
+      glowAlpha: 0.08
+    });
 
     const title = this.add.text(0, -165, 'Game Paused', {
       fontFamily: 'Mountains of Christmas, Fredoka, serif',
@@ -395,7 +389,7 @@ export default class GameScene extends Phaser.Scene {
       }
     });
 
-    this.pauseCardGroup.add([cardGlow, card, title, resumeBtn, restartBtn, this.pauseSoundBtn, menuBtn, exitBtn]);
+    this.pauseCardGroup.add([card, title, resumeBtn, restartBtn, this.pauseSoundBtn, menuBtn, exitBtn]);
     this.pauseOverlay.add([dimmer, this.pauseCardGroup]);
   }
 

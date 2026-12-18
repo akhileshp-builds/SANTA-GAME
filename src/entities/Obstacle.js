@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GROUND_Y } from '../config/gameConfig.js';
+import { deactivateArcadeEntity } from './entityHelpers.js';
 
 export const OBSTACLE_TYPES = {
   SNOWMAN: {
@@ -84,12 +85,7 @@ export default class Obstacle extends Phaser.Physics.Arcade.Sprite {
   }
 
   deactivate() {
-    this.setActive(false);
-    this.setVisible(false);
-    if (this.body) {
-      this.body.enable = false;
-      this.body.setVelocity(0, 0);
-    }
+    deactivateArcadeEntity(this);
   }
 
   updateMovement(scrollSpeed, deltaSeconds) {

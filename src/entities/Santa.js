@@ -36,6 +36,17 @@ export default class Santa extends Phaser.Physics.Arcade.Sprite {
 
     // Visual aura ring drawn behind Santa for active power-ups
     this.auraGraphics = scene.add.graphics().setDepth(19);
+    this._hadAura = false;
+    this._activePowerUpsScratch = [];
+    this._powerUpPoolEntries = Object.entries(POWERUP_CONFIG).map(([type, cfg]) => ({
+      type,
+      label: cfg.label,
+      color: cfg.color,
+      hex: cfg.hex,
+      duration: cfg.duration,
+      remainingMs: 0,
+      ratio: 0
+    }));
 
     this.play('santa-run');
   }
@@ -78,19 +89,16 @@ export default class Santa extends Phaser.Physics.Arcade.Sprite {
   }
 
   getActivePowerUps(now = this.scene.time.now) {
-    const active = [];
-    for (const [type, cfg] of Object.entries(POWERUP_CONFIG)) {
-      const expiresAt = this.powerUps[type] || 0;
+    const active = this._activePowerUpsScratch;
+    active.length = 0;
+    for (let i = 0; i < this._powerUpPoolEntries.length; i++) {
+      const entry = this._powerUpPoolEntries[i];
+      const expiresAt = this.powerUps[entry.type] || 0;
       if (expiresAt > now) {
         const remainingMs = expiresAt - now;
-        active.push({
-          type,
-          label: cfg.label,
-          color: cfg.color,
-          hex: cfg.hex,
-          remainingMs,
-          ratio: Phaser.Math.Clamp(remainingMs / cfg.duration, 0, 1)
-        });
+        entry.remainingMs = remainingMs;
+        entry.ratio = Phaser.Math.Clamp(remainingMs / entry.duration, 0, 1);
+        active.push(entry);
       }
     }
     return active;
@@ -222,13 +230,26 @@ export default class Santa extends Phaser.Physics.Arcade.Sprite {
   }
 
   drawPowerUpAuras(now) {
+    const hasMagnet = this.hasPowerUp('magnet', now);
+    const hasMult = this.hasPowerUp('multiplier', now);
+    const hasSpeed = this.hasPowerUp('speed', now);
+    const hasShield = this.hasPowerUp('shield', now);
+
+    if (!this.active || (!hasMagnet && !hasMult && !hasSpeed && !hasShield)) {
+      if (this._hadAura) {
+        this.auraGraphics.clear();
+        this._hadAura = false;
+      }
+      return;
+    }
+
     this.auraGraphics.clear();
-    if (!this.active) return;
+    this._hadAura = true;
 
     const cx = this.x;
     const cy = this.y - (this.isSliding ? 36 : 62);
 
-    if (this.hasPowerUp('magnet', now)) {
+    if (hasMagnet) {
       const pulse = 54 + Math.sin(now * 0.01) * 7;
       this.auraGraphics.lineStyle(2.5, POWERUP_CONFIG.magnet.color, 0.55);
       this.auraGraphics.strokeCircle(cx, cy, pulse);
@@ -236,20 +257,20 @@ export default class Santa extends Phaser.Physics.Arcade.Sprite {
       this.auraGraphics.strokeCircle(cx, cy, pulse + 14);
     }
 
-    if (this.hasPowerUp('multiplier', now)) {
+    if (hasMult) {
       const r = 46 + Math.cos(now * 0.012) * 4;
       this.auraGraphics.lineStyle(2.5, POWERUP_CONFIG.multiplier.color, 0.65);
       this.auraGraphics.strokeCircle(cx, cy, r);
     }
 
-    if (this.hasPowerUp('speed', now)) {
+    if (hasSpeed) {
       this.auraGraphics.fillStyle(POWERUP_CONFIG.speed.color, 0.16);
       this.auraGraphics.fillCircle(cx, cy, 48);
       this.auraGraphics.lineStyle(3, 0xfef08a, 0.8);
       this.auraGraphics.strokeCircle(cx, cy, 48);
     }
 
-    if (this.hasPowerUp('shield', now)) {
+    if (hasShield) {
       const shieldRadius = 56 + Math.sin(now * 0.008) * 3;
       this.auraGraphics.fillStyle(POWERUP_CONFIG.shield.color, 0.15);
       this.auraGraphics.fillCircle(cx, cy, shieldRadius);

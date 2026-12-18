@@ -34,7 +34,13 @@ export default class WinterBackdrop {
     this.createDistantSleigh();
     this.createParallaxLayers();
     this.createSnowGround();
-    this.createSnowfall(options.snowCount ?? 75);
+    this.createDriftingField(
+      options.snowCount ?? 75,
+      [0xffffff],
+      38, 105, -28, -8, 0.38, 0.9,
+      this.snowflakes,
+      this.winterObjects
+    );
 
     if (this.showLights) {
       this.createStringLights();
@@ -178,22 +184,22 @@ export default class WinterBackdrop {
     this.winterObjects.push(ground, this.snowTrack);
   }
 
-  createSnowfall(count) {
+  createDriftingField(count, palette, vyMin, vyMax, vxMin, vxMax, alphaMin, alphaMax, targetList, collection) {
     const s = this.scene;
     for (let i = 0; i < count; i++) {
-      const flake = s.add.circle(
+      const particle = s.add.circle(
         Phaser.Math.Between(0, this.width),
         Phaser.Math.Between(0, this.height),
-        Phaser.Math.FloatBetween(1.6, 4.2),
-        0xffffff,
-        Phaser.Math.FloatBetween(0.38, 0.9)
+        Phaser.Math.FloatBetween(1.6, 4.0),
+        palette[i % palette.length],
+        Phaser.Math.FloatBetween(alphaMin, alphaMax)
       ).setDepth(i % 3 === 0 ? 90 : 8);
 
-      flake._vy = Phaser.Math.FloatBetween(38, 105);
-      flake._vx = Phaser.Math.FloatBetween(-28, -8);
-      flake._sway = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      this.snowflakes.push(flake);
-      this.winterObjects.push(flake);
+      particle._vy = Phaser.Math.FloatBetween(vyMin, vyMax);
+      particle._vx = Phaser.Math.FloatBetween(vxMin, vxMax);
+      particle._sway = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      targetList.push(particle);
+      collection.push(particle);
     }
   }
 
@@ -390,22 +396,13 @@ export default class WinterBackdrop {
     this.coreObjects.push(coreGround, this.coreTrack);
 
     // 6. Rising Volcanic Embers
-    const emberPalette = [0xfef08a, 0xfb923c, 0xef4444];
-    for (let i = 0; i < emberCount; i++) {
-      const ember = s.add.circle(
-        Phaser.Math.Between(0, w),
-        Phaser.Math.Between(0, h),
-        Phaser.Math.FloatBetween(1.6, 3.8),
-        emberPalette[i % emberPalette.length],
-        Phaser.Math.FloatBetween(0.45, 0.95)
-      ).setDepth(i % 3 === 0 ? 90 : 8);
-
-      ember._vy = Phaser.Math.FloatBetween(-95, -40);
-      ember._vx = Phaser.Math.FloatBetween(-24, -6);
-      ember._sway = Phaser.Math.FloatBetween(0, Math.PI * 2);
-      this.embers.push(ember);
-      this.coreObjects.push(ember);
-    }
+    this.createDriftingField(
+      emberCount,
+      [0xfef08a, 0xfb923c, 0xef4444],
+      -95, -40, -24, -6, 0.45, 0.95,
+      this.embers,
+      this.coreObjects
+    );
   }
 
   setRealm(realm) {
@@ -413,6 +410,39 @@ export default class WinterBackdrop {
     const isCore = this.realm === 'core';
     for (const obj of this.winterObjects) obj?.setVisible(!isCore);
     for (const obj of this.coreObjects) obj?.setVisible(isCore);
+  }
+
+  updateAmbientBands(bands, timeMs, yAmp, aAmp, speedMult) {
+    for (let i = 0; i < bands.length; i++) {
+      const band = bands[i];
+      band.y = band._baseY + Math.sin(timeMs * speedMult + band._phase) * yAmp;
+      band.alpha = band._baseAlpha + Math.sin(timeMs * (speedMult * 1.5) + band._phase) * aAmp;
+    }
+  }
+
+  updateTwinkle(items, timeMs) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      item.alpha = 0.45 + Math.sin(timeMs * item._speed + item._phase) * 0.45;
+    }
+  }
+
+  updateDriftingParticles(items, dt, timeMs, scrollSpeed, speedFactor, swayAmp, swayRate, isRising) {
+    const h = this.height;
+    const w = this.width;
+    for (let i = 0; i < items.length; i++) {
+      const p = items[i];
+      p.y += p._vy * dt;
+      p.x += (p._vx - scrollSpeed * speedFactor + Math.sin(timeMs * swayRate + p._sway) * swayAmp) * dt;
+
+      if (isRising ? p.y < -8 : p.y > h + 8) {
+        p.y = isRising ? h + 8 : -8;
+        p.x = Phaser.Math.Between(0, w + 120);
+      }
+      if (p.x < -12) {
+        p.x = w + 10;
+      }
+    }
   }
 
   update(deltaMs, timeMs, scrollSpeed = 120) {
@@ -423,26 +453,9 @@ export default class WinterBackdrop {
       this.coreNear.tilePositionX += scrollSpeed * 0.36 * dt;
       this.coreTrack.tilePositionX += scrollSpeed * dt;
 
-      for (const band of this.coreHeatBands) {
-        band.y = band._baseY + Math.sin(timeMs * 0.0012 + band._phase) * 10;
-        band.alpha = band._baseAlpha + Math.sin(timeMs * 0.0018 + band._phase) * 0.05;
-      }
-
-      for (const cr of this.coreCrystals) {
-        cr.alpha = 0.45 + Math.sin(timeMs * cr._speed + cr._phase) * 0.45;
-      }
-
-      for (const em of this.embers) {
-        em.y += em._vy * dt;
-        em.x += (em._vx - scrollSpeed * 0.16 + Math.sin(timeMs * 0.003 + em._sway) * 22) * dt;
-        if (em.y < -8) {
-          em.y = this.height + 8;
-          em.x = Phaser.Math.Between(0, this.width + 120);
-        }
-        if (em.x < -12) {
-          em.x = this.width + 10;
-        }
-      }
+      this.updateAmbientBands(this.coreHeatBands, timeMs, 10, 0.05, 0.0012);
+      this.updateTwinkle(this.coreCrystals, timeMs);
+      this.updateDriftingParticles(this.embers, dt, timeMs, scrollSpeed, 0.16, 22, 0.003, true);
       return;
     }
 
@@ -450,10 +463,7 @@ export default class WinterBackdrop {
     this.forest.tilePositionX += scrollSpeed * 0.34 * dt;
     this.snowTrack.tilePositionX += scrollSpeed * dt;
 
-    for (const band of this.auroraBands) {
-      band.y = band._baseY + Math.sin(timeMs * 0.0008 + band._phase) * 12;
-      band.alpha = band._baseAlpha + Math.sin(timeMs * 0.0013 + band._phase) * 0.04;
-    }
+    this.updateAmbientBands(this.auroraBands, timeMs, 12, 0.04, 0.0008);
 
     if (this.distantSleigh) {
       this.distantSleigh.x += 26 * dt;
@@ -463,24 +473,11 @@ export default class WinterBackdrop {
       }
     }
 
-    for (const star of this.stars) {
-      star.alpha = 0.45 + Math.sin(timeMs * star._speed + star._phase) * 0.45;
-    }
+    this.updateTwinkle(this.stars, timeMs);
+    this.updateDriftingParticles(this.snowflakes, dt, timeMs, scrollSpeed, 0.14, 18, 0.002, false);
 
-    for (const flake of this.snowflakes) {
-      flake.y += flake._vy * dt;
-      flake.x += (flake._vx - scrollSpeed * 0.14 + Math.sin(timeMs * 0.002 + flake._sway) * 18) * dt;
-
-      if (flake.y > this.height + 8) {
-        flake.y = -8;
-        flake.x = Phaser.Math.Between(0, this.width + 120);
-      }
-      if (flake.x < -12) {
-        flake.x = this.width + 10;
-      }
-    }
-
-    for (const b of this.lightBulbs) {
+    for (let i = 0; i < this.lightBulbs.length; i++) {
+      const b = this.lightBulbs[i];
       const pulse = 0.55 + Math.sin(timeMs * 0.005 + b.index * 0.9) * 0.45;
       b.glow.setAlpha(0.16 + pulse * 0.25);
       b.bulb.setAlpha(0.68 + pulse * 0.32);

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getGroundY } from '../config/gameConfig.js';
 import WinterBackdrop from '../ui/WinterBackdrop.js';
-import { createFestiveButton } from '../ui/FestiveUI.js';
+import { createFestiveButton, createFestiveCard, transitionToScene } from '../ui/FestiveUI.js';
 
 /**
  * Responsive Game Over screen displaying run summary and Play Again / Main Menu.
@@ -45,15 +45,15 @@ export default class GameOverScene extends Phaser.Scene {
 
     const cardGroup = this.add.container(0, 0).setDepth(30).setAlpha(0).setScale(0.94);
 
-    const cardGlow = this.add.graphics();
-    cardGlow.fillStyle(0xffd166, 0.08);
-    cardGlow.fillRoundedRect(cx - cardW / 2 - 8, cy - cardH / 2 - 8, cardW + 16, cardH + 16, 32);
-
-    const card = this.add.graphics();
-    card.fillStyle(0x071429, 0.94);
-    card.fillRoundedRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 26);
-    card.lineStyle(3, 0xffd166, 0.92);
-    card.strokeRoundedRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 26);
+    const card = createFestiveCard(this, {
+      x: cx,
+      y: cy,
+      width: cardW,
+      height: cardH,
+      radius: 26,
+      fillAlpha: 0.94,
+      glowAlpha: 0.08
+    });
 
     const heading = this.add.text(cx, cy - cardH / 2 + 46, 'GAME OVER', {
       fontFamily: 'Mountains of Christmas, Fredoka, serif',
@@ -73,7 +73,7 @@ export default class GameOverScene extends Phaser.Scene {
       resolution: 2
     }).setOrigin(0.5);
 
-    cardGroup.add([cardGlow, card, heading, reasonText]);
+    cardGroup.add([card, heading, reasonText]);
 
     if (this.summary.isNewHighScore && this.summary.score > 0) {
       const badge = this.add.text(cx, cy - cardH / 2 + 130, '✨ NEW HIGH SCORE! ✨', {
@@ -146,12 +146,7 @@ export default class GameOverScene extends Phaser.Scene {
       borderColor: 0xffd166,
       fontSize: isPortrait ? '18px' : '20px',
       glowAlpha: 0.16,
-      onClick: () => {
-        this.cameras.main.fadeOut(220, 7, 19, 36);
-        this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('GameScene');
-        });
-      }
+      onClick: () => transitionToScene(this, 'GameScene')
     });
 
     const menuBtn = createFestiveButton(this, {
@@ -164,12 +159,7 @@ export default class GameOverScene extends Phaser.Scene {
       hoverColor: 0x2ec4b6,
       borderColor: 0xbae6fd,
       fontSize: isPortrait ? '18px' : '19px',
-      onClick: () => {
-        this.cameras.main.fadeOut(220, 7, 19, 36);
-        this.cameras.main.once('camerafadeoutcomplete', () => {
-          this.scene.start('MainMenuScene');
-        });
-      }
+      onClick: () => transitionToScene(this, 'MainMenuScene')
     });
 
     const exitBtn = createFestiveButton(this, {

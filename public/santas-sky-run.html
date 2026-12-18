@@ -655,6 +655,7 @@
       // -----------------------------------------------------------------------
       // Three.js Scene, Camera & Renderer
       // -----------------------------------------------------------------------
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 768;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -678,7 +679,8 @@
       const solarLight = new THREE.DirectionalLight(0xfff1c9, 1.35);
       solarLight.position.set(-24, 38, 12);
       solarLight.castShadow = true;
-      solarLight.shadow.mapSize.set(1024, 1024);
+      const shadowSize = isMobile ? 512 : 1024;
+      solarLight.shadow.mapSize.set(shadowSize, shadowSize);
       solarLight.shadow.camera.near = 2;
       solarLight.shadow.camera.far = 95;
       solarLight.shadow.camera.left = -22;
@@ -907,7 +909,7 @@
         pathStripes.push(centerDash);
       }
 
-      // Orbiting Space Props on the Sides (Asteroids & Mini-Planets)
+      // Orbiting Space Props on the Sides (Shared Geometries & Pooled Materials)
       const asteroidMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, flatShading: true });
       const spaceRockCrystalMat = new THREE.MeshStandardMaterial({
         color: 0xa855f7,
@@ -917,35 +919,32 @@
         flatShading: true
       });
       const miniPlanetColors = [0x38bdf8, 0xf59e0b, 0xec4899, 0x818cf8];
+      const miniOrbMats = miniPlanetColors.map((col) => (
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.45 })
+      ));
+      const miniRingMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide, transparent: true, opacity: 0.62 });
+      const propAsteroidGeo = new THREE.DodecahedronGeometry(1.35, 0);
+      const propShardGeo = new THREE.OctahedronGeometry(0.62, 0);
+      const propOrbGeo = new THREE.SphereGeometry(1.15, 14, 14);
+      const propRingGeo = new THREE.RingGeometry(1.5, 2.25, 24);
 
-      function createSpaceSideProp(scale) {
+      function createSpaceSideProp(scale, idx) {
         const group = new THREE.Group();
-        const roll = Math.random();
-
-        if (roll < 0.55) {
-          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), asteroidMat);
+        if (idx % 10 < 6) {
+          const rock = new THREE.Mesh(propAsteroidGeo, asteroidMat);
           rock.scale.set(1.2, 0.9, 1.1);
-          rock.castShadow = true;
           group.add(rock);
 
-          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), spaceRockCrystalMat);
+          const shard = new THREE.Mesh(propShardGeo, spaceRockCrystalMat);
           shard.position.set(0.5, 0.85, 0.2);
           group.add(shard);
         } else {
-          const col = miniPlanetColors[Math.floor(Math.random() * miniPlanetColors.length)];
-          const orb = new THREE.Mesh(
-            new THREE.SphereGeometry(1.15, 14, 14),
-            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.45 })
-          );
-          const ring = new THREE.Mesh(
-            new THREE.RingGeometry(1.5, 2.25, 24),
-            new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
-          );
+          const orb = new THREE.Mesh(propOrbGeo, miniOrbMats[idx % miniOrbMats.length]);
+          const ring = new THREE.Mesh(propRingGeo, miniRingMat);
           ring.rotation.x = Math.PI * 0.36;
           ring.rotation.y = (Math.random() - 0.5) * 0.6;
           group.add(orb, ring);
         }
-
         group.scale.setScalar(scale);
         return group;
       }
@@ -954,7 +953,7 @@
       for (let i = 0; i < 56; i++) {
         const side = i % 2 === 0 ? -1 : 1;
         const scale = 0.85 + Math.random() * 0.9;
-        const prop = createSpaceSideProp(scale);
+        const prop = createSpaceSideProp(scale, i);
         const offsetX = TRACK_HALF_WIDTH + 4.2 + Math.random() * 16;
         const baseY = 1.6 + Math.random() * 6.5;
         const z = 12 - (i / 2) * 5.6 + (Math.random() - 0.5) * 2.4;
@@ -1073,30 +1072,32 @@
       ];
       const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8, flatShading: true });
 
-      function createPineTree(scale) {
+      const treeTrunkGeo = new THREE.CylinderGeometry(0.28, 0.42, 1.5, 6);
+      const treeTierDefs = [
+        { geo: new THREE.ConeGeometry(1.9, 2.3, 7), y: 2.2 },
+        { geo: new THREE.ConeGeometry(1.45, 2.0, 7), y: 3.4 },
+        { geo: new THREE.ConeGeometry(0.95, 1.7, 7), y: 4.5 }
+      ];
+      const treeCapGeo = new THREE.ConeGeometry(0.55, 0.85, 7);
+
+      function createPineTree(scale, idx) {
         const tree = new THREE.Group();
-        const mat = pineMats[Math.floor(Math.random() * pineMats.length)];
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.5, 6), treeTrunkMat);
+        const mat = pineMats[idx % pineMats.length];
+        const trunk = new THREE.Mesh(treeTrunkGeo, treeTrunkMat);
         trunk.position.y = 0.75;
-        trunk.castShadow = true;
         tree.add(trunk);
 
-        [
-          { r: 1.9, h: 2.3, y: 2.2 },
-          { r: 1.45, h: 2.0, y: 3.4 },
-          { r: 0.95, h: 1.7, y: 4.5 }
-        ].forEach((t, idx) => {
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), mat);
-          cone.position.y = t.y;
-          cone.castShadow = true;
-          cone.receiveShadow = true;
+        for (let t = 0; t < treeTierDefs.length; t++) {
+          const tier = treeTierDefs[t];
+          const cone = new THREE.Mesh(tier.geo, mat);
+          cone.position.y = tier.y;
           tree.add(cone);
-          if (idx === 2) {
-            const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 7), snowCapMat);
-            cap.position.y = t.y + 0.48;
+          if (t === 2) {
+            const cap = new THREE.Mesh(treeCapGeo, snowCapMat);
+            cap.position.y = tier.y + 0.48;
             tree.add(cap);
           }
-        });
+        }
         tree.scale.setScalar(scale);
         return tree;
       }
@@ -1104,7 +1105,7 @@
       const trees = [];
       for (let i = 0; i < 64; i++) {
         const side = i % 2 === 0 ? -1 : 1;
-        const tree = createPineTree(0.9 + Math.random() * 0.75);
+        const tree = createPineTree(0.9 + Math.random() * 0.75, i);
         const offsetX = TRACK_HALF_WIDTH + 2.8 + Math.random() * 14;
         const z = 12 - (i / 2) * 5.2 + (Math.random() - 0.5) * 2.2;
         tree.position.set(side * offsetX, 0, z);
@@ -1427,17 +1428,21 @@
       });
 
       // -----------------------------------------------------------------------
-      // Collectibles (Gifts & Gold Gifts) & Obstacles (Glowing Ice Crystals)
+      // Pooled Collectibles (Gifts & Gold Gifts), Obstacles, Wormholes & Particles
       // -----------------------------------------------------------------------
-      const collectibles = [];
-      const obstacles = [];
-      const burstParticles = [];
+      const giftPool = [];
+      const obstaclePool = [];
+      const wormholePool = [];
+      const burstPool = [];
+      const activeCollectibles = [];
+      const activeObstacles = [];
+      const activeWormholes = [];
 
-      const giftColorConfigs = [
-        { box: 0xef233c, ribbon: 0xfef08a },
-        { box: 0x16a34a, ribbon: 0xfde047 },
-        { box: 0x2563eb, ribbon: 0xffffff },
-        { box: 0x9333ea, ribbon: 0xfde047 }
+      const giftPaletteMats = [
+        { box: new THREE.MeshStandardMaterial({ color: 0xef233c, roughness: 0.4 }), rib: new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35 }) },
+        { box: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 }), rib: new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35 }) },
+        { box: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }), rib: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }) },
+        { box: new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.4 }), rib: new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35 }) }
       ];
 
       const goldBoxMat = new THREE.MeshStandardMaterial({
@@ -1453,56 +1458,72 @@
         emissiveIntensity: 0.4,
         roughness: 0.25
       });
+      const goldHaloMat = new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
 
-      function spawnGift(x, z, isGold) {
+      function createGiftGeos(size) {
+        return {
+          box: new THREE.BoxGeometry(size, size, size),
+          rib1: new THREE.BoxGeometry(size * 1.05, size * 1.05, size * 0.22),
+          rib2: new THREE.BoxGeometry(size * 0.22, size * 1.05, size * 1.05),
+          bow: new THREE.TorusGeometry(size * 0.16, size * 0.055, 6, 12)
+        };
+      }
+      const stdGiftGeos = createGiftGeos(1.0);
+      const goldGiftGeos = createGiftGeos(1.18);
+      const goldHaloGeo = new THREE.RingGeometry(0.75, 1.05, 20);
+
+      function createGiftObject(isGold, paletteIndex) {
         const group = new THREE.Group();
         const size = isGold ? 1.18 : 1.0;
+        const geos = isGold ? goldGiftGeos : stdGiftGeos;
+        const mats = isGold ? { box: goldBoxMat, rib: goldRibbonMat } : giftPaletteMats[paletteIndex % giftPaletteMats.length];
 
-        let boxMat, ribMat;
-        if (isGold) {
-          boxMat = goldBoxMat;
-          ribMat = goldRibbonMat;
-        } else {
-          const cfg = giftColorConfigs[Math.floor(Math.random() * giftColorConfigs.length)];
-          boxMat = new THREE.MeshStandardMaterial({ color: cfg.box, roughness: 0.4 });
-          ribMat = new THREE.MeshStandardMaterial({ color: cfg.ribbon, roughness: 0.35 });
-        }
-
-        const box = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), boxMat);
+        const box = new THREE.Mesh(geos.box, mats.box);
         box.castShadow = true;
         group.add(box);
+        group.add(new THREE.Mesh(geos.rib1, mats.rib), new THREE.Mesh(geos.rib2, mats.rib));
 
-        const rib1 = new THREE.Mesh(new THREE.BoxGeometry(size * 1.05, size * 1.05, size * 0.22), ribMat);
-        const rib2 = new THREE.Mesh(new THREE.BoxGeometry(size * 0.22, size * 1.05, size * 1.05), ribMat);
-        group.add(rib1, rib2);
-
-        const bow1 = new THREE.Mesh(new THREE.TorusGeometry(size * 0.16, size * 0.055, 6, 12), ribMat);
-        bow1.position.set(-size * 0.14, size * 0.58, 0);
-        bow1.rotation.y = Math.PI / 4;
-        const bow2 = bow1.clone();
-        bow2.position.x = size * 0.14;
-        bow2.rotation.y = -Math.PI / 4;
-        group.add(bow1, bow2);
+        [-1, 1].forEach((side) => {
+          const bow = new THREE.Mesh(geos.bow, mats.rib);
+          bow.position.set(side * size * 0.14, size * 0.58, 0);
+          bow.rotation.y = -side * (Math.PI / 4);
+          group.add(bow);
+        });
 
         if (isGold) {
-          const halo = new THREE.Mesh(
-            new THREE.RingGeometry(0.75, 1.05, 20),
-            new THREE.MeshBasicMaterial({ color: 0xffe066, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
-          );
+          const halo = new THREE.Mesh(goldHaloGeo, goldHaloMat);
           halo.rotation.x = -Math.PI / 2;
           halo.position.y = -0.65;
           group.add(halo);
         }
 
-        group.position.set(x, 1.15, z);
+        group.visible = false;
         scene.add(group);
-        collectibles.push({
+        return {
           mesh: group,
           isGold,
           points: isGold ? 30 : 10,
           radius: isGold ? 1.35 : 1.2,
-          phase: Math.random() * Math.PI * 2
-        });
+          phase: Math.random() * Math.PI * 2,
+          active: false
+        };
+      }
+
+      for (let i = 0; i < 24; i++) giftPool.push(createGiftObject(false, i));
+      for (let i = 0; i < 10; i++) giftPool.push(createGiftObject(true, i));
+
+      function spawnGift(x, z, isGold) {
+        for (let i = 0; i < giftPool.length; i++) {
+          const item = giftPool[i];
+          if (!item.active && item.isGold === isGold) {
+            item.active = true;
+            item.mesh.position.set(x, 1.15, z);
+            item.mesh.rotation.y = 0;
+            item.mesh.visible = true;
+            activeCollectibles.push(item);
+            return;
+          }
+        }
       }
 
       const crystalMat = new THREE.MeshStandardMaterial({
@@ -1520,56 +1541,66 @@
         transparent: true,
         opacity: 0.7
       });
+      const crystalBaseRingMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.52 });
+      const spireGeo = new THREE.ConeGeometry(0.72, 3.2, 6);
+      const spireCoreGeo = new THREE.ConeGeometry(0.36, 2.2, 5);
+      const crystalBaseRingGeo = new THREE.RingGeometry(0.75, 1.35, 20);
+      const shardDefs = [
+        { x: -0.58, z: 0.22, h: 2.0, rx: 0.22, rz: 0.34, geo: new THREE.ConeGeometry(0.44, 2.0, 5) },
+        { x: 0.56, z: -0.18, h: 2.15, rx: -0.18, rz: -0.32, geo: new THREE.ConeGeometry(0.46, 2.15, 5) },
+        { x: 0.08, z: 0.52, h: 1.55, rx: 0.38, rz: -0.1, geo: new THREE.ConeGeometry(0.38, 1.55, 5) }
+      ];
 
-      function spawnCrystalObstacle(x, z) {
+      function createCrystalObstacleObject() {
         const group = new THREE.Group();
 
-        // Central tall ice spire
-        const mainSpire = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 6), crystalMat);
+        const mainSpire = new THREE.Mesh(spireGeo, crystalMat);
         mainSpire.position.y = 1.6;
         mainSpire.castShadow = true;
         group.add(mainSpire);
 
-        const core = new THREE.Mesh(new THREE.ConeGeometry(0.36, 2.2, 5), crystalCoreMat);
+        const core = new THREE.Mesh(spireCoreGeo, crystalCoreMat);
         core.position.y = 1.3;
         group.add(core);
 
-        // Flanking angled shards
-        const shards = [
-          { x: -0.58, z: 0.22, r: 0.44, h: 2.0, rx: 0.22, rz: 0.34 },
-          { x: 0.56, z: -0.18, r: 0.46, h: 2.15, rx: -0.18, rz: -0.32 },
-          { x: 0.08, z: 0.52, r: 0.38, h: 1.55, rx: 0.38, rz: -0.1 }
-        ];
-        shards.forEach((s) => {
-          const shard = new THREE.Mesh(new THREE.ConeGeometry(s.r, s.h, 5), crystalMat);
+        for (let i = 0; i < shardDefs.length; i++) {
+          const s = shardDefs[i];
+          const shard = new THREE.Mesh(s.geo, crystalMat);
           shard.position.set(s.x, s.h * 0.45, s.z);
           shard.rotation.set(s.rx, 0, s.rz);
           shard.castShadow = true;
           group.add(shard);
-        });
+        }
 
-        // Glowing cyan base ring on the snow
-        const glowRing = new THREE.Mesh(
-          new THREE.RingGeometry(0.75, 1.35, 20),
-          new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
-        );
+        const glowRing = new THREE.Mesh(crystalBaseRingGeo, crystalBaseRingMat);
         glowRing.rotation.x = -Math.PI / 2;
         glowRing.position.y = 0.05;
         group.add(glowRing);
 
-        group.position.set(x, 0, z);
+        group.visible = false;
         scene.add(group);
-        obstacles.push({
-          mesh: group,
-          radius: 1.15,
-          phase: Math.random() * Math.PI * 2
-        });
+        return { mesh: group, radius: 1.15, phase: Math.random() * Math.PI * 2, active: false };
+      }
+
+      for (let i = 0; i < 20; i++) obstaclePool.push(createCrystalObstacleObject());
+
+      function spawnCrystalObstacle(x, z) {
+        for (let i = 0; i < obstaclePool.length; i++) {
+          const item = obstaclePool[i];
+          if (!item.active) {
+            item.active = true;
+            item.mesh.position.set(x, 0, z);
+            item.mesh.rotation.y = 0;
+            item.mesh.visible = true;
+            activeObstacles.push(item);
+            return;
+          }
+        }
       }
 
       // -----------------------------------------------------------------------
-      // Wormhole Portals (Warp Between Space Solar System & Snowy Forest)
+      // Pooled Wormhole Portals (Warp Between Space Solar System & Snowy Forest)
       // -----------------------------------------------------------------------
-      const wormholes = [];
       const WORMHOLE_LANE_POSITIONS = [-4.2, 0, 4.2, -3.4, 3.4];
       let wormholeSpawnIndex = 0;
       let nextWormholeDistance = 120;
@@ -1593,75 +1624,103 @@
         transparent: true,
         opacity: 0.55
       });
+      const whOuterGeo = new THREE.TorusGeometry(2.35, 0.22, 12, 36);
+      const whInnerGeo = new THREE.TorusGeometry(1.78, 0.14, 10, 32);
+      const whDiscGeo = new THREE.CircleGeometry(2.05, 32);
+      const whNodeGeo = new THREE.OctahedronGeometry(0.24, 0);
+      const whNodeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const whBaseGeo = new THREE.RingGeometry(1.1, 2.2, 24);
+      const whBaseMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, side: THREE.DoubleSide, transparent: true, opacity: 0.48 });
 
-      function spawnWormhole(x, z) {
+      function createWormholeObject() {
         const group = new THREE.Group();
-
-        const outerRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.22, 12, 36), wormholeOuterMat);
+        const outerRing = new THREE.Mesh(whOuterGeo, wormholeOuterMat);
         outerRing.position.y = 2.45;
         group.add(outerRing);
 
-        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.14, 10, 32), wormholeInnerMat);
+        const innerRing = new THREE.Mesh(whInnerGeo, wormholeInnerMat);
         innerRing.position.y = 2.45;
         group.add(innerRing);
 
-        const vortexDisc = new THREE.Mesh(new THREE.CircleGeometry(2.05, 32), wormholeCoreMat);
+        const vortexDisc = new THREE.Mesh(whDiscGeo, wormholeCoreMat);
         vortexDisc.position.y = 2.45;
         group.add(vortexDisc);
 
-        // Orbiting energy nodes around the wormhole rim
-        const nodeGeo = new THREE.OctahedronGeometry(0.24, 0);
-        const nodeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
         const orbitNodes = new THREE.Group();
         orbitNodes.position.y = 2.45;
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
-          const node = new THREE.Mesh(nodeGeo, nodeMat);
+          const node = new THREE.Mesh(whNodeGeo, whNodeMat);
           node.position.set(Math.cos(a) * 2.35, Math.sin(a) * 2.35, 0);
           orbitNodes.add(node);
         }
         group.add(orbitNodes);
 
-        const baseGlow = new THREE.Mesh(
-          new THREE.RingGeometry(1.1, 2.2, 24),
-          new THREE.MeshBasicMaterial({ color: 0xe879f9, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
-        );
+        const baseGlow = new THREE.Mesh(whBaseGeo, whBaseMat);
         baseGlow.rotation.x = -Math.PI / 2;
         baseGlow.position.y = 0.05;
         group.add(baseGlow);
 
-        group.position.set(x, 0, z);
+        group.visible = false;
         scene.add(group);
-        wormholes.push({
-          mesh: group,
-          outerRing,
-          innerRing,
-          vortexDisc,
-          orbitNodes
-        });
+        return { mesh: group, outerRing, innerRing, vortexDisc, orbitNodes, active: false };
       }
 
-      function spawnBurst(pos, colorHex, count = 14) {
-        const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-        for (let i = 0; i < count; i++) {
-          const p = new THREE.Mesh(geo, mat);
-          p.position.copy(pos);
-          scene.add(p);
-          burstParticles.push({
-            mesh: p,
-            vx: (Math.random() - 0.5) * 9,
-            vy: 2 + Math.random() * 6,
-            vz: (Math.random() - 0.5) * 9,
-            life: 0.55 + Math.random() * 0.25
-          });
+      for (let i = 0; i < 2; i++) wormholePool.push(createWormholeObject());
+
+      function spawnWormhole(x, z) {
+        for (let i = 0; i < wormholePool.length; i++) {
+          const item = wormholePool[i];
+          if (!item.active) {
+            item.active = true;
+            item.mesh.position.set(x, 0, z);
+            item.mesh.visible = true;
+            activeWormholes.push(item);
+            return;
+          }
         }
       }
 
-      function showPopup(worldPos, text, cls) {
-        const v = worldPos.clone().project(camera);
-        const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      // Pooled Burst Particles (Zero runtime geometry/material allocations)
+      const burstGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+      const burstMatMap = new Map([
+        [0xffd700, new THREE.MeshBasicMaterial({ color: 0xffd700 })],
+        [0x67e8f9, new THREE.MeshBasicMaterial({ color: 0x67e8f9 })],
+        [0x22d3ee, new THREE.MeshBasicMaterial({ color: 0x22d3ee })],
+        [0xe879f9, new THREE.MeshBasicMaterial({ color: 0xe879f9 })]
+      ]);
+      const burstFallbackMat = burstMatMap.get(0x67e8f9);
+      for (let i = 0; i < 96; i++) {
+        const m = new THREE.Mesh(burstGeo, burstFallbackMat);
+        m.visible = false;
+        scene.add(m);
+        burstPool.push({ mesh: m, active: false, vx: 0, vy: 0, vz: 0, life: 0 });
+      }
+
+      function spawnBurst(x, y, z, colorHex, count = 14) {
+        const mat = burstMatMap.get(colorHex) || burstFallbackMat;
+        let emitted = 0;
+        for (let i = 0; i < burstPool.length && emitted < count; i++) {
+          const bp = burstPool[i];
+          if (bp.active) continue;
+          bp.active = true;
+          bp.mesh.material = mat;
+          bp.mesh.position.set(x, y, z);
+          bp.mesh.scale.setScalar(1);
+          bp.mesh.visible = true;
+          bp.vx = (Math.random() - 0.5) * 9;
+          bp.vy = 2 + Math.random() * 6;
+          bp.vz = (Math.random() - 0.5) * 9;
+          bp.life = 0.55 + Math.random() * 0.25;
+          emitted++;
+        }
+      }
+
+      const tmpProjVec = new THREE.Vector3();
+      function showPopup(x, y, z, text, cls) {
+        tmpProjVec.set(x, y, z).project(camera);
+        const sx = (tmpProjVec.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-tmpProjVec.y * 0.5 + 0.5) * window.innerHeight;
         const el = document.createElement('div');
         el.className = 'score-popup ' + cls;
         el.textContent = text;
@@ -1684,6 +1743,7 @@
       let gameState = STATE.START;
       let score = 0;
       let distance = 0;
+      let lastDistanceInt = -1;
       let lives = 5;
       let speed = 26;
       let invulnTimer = 0;
@@ -1706,14 +1766,25 @@
       }
 
       function clearDynamicEntities() {
-        for (const c of collectibles) scene.remove(c.mesh);
-        collectibles.length = 0;
-        for (const o of obstacles) scene.remove(o.mesh);
-        obstacles.length = 0;
-        for (const w of wormholes) scene.remove(w.mesh);
-        wormholes.length = 0;
-        for (const p of burstParticles) scene.remove(p.mesh);
-        burstParticles.length = 0;
+        for (let i = 0; i < activeCollectibles.length; i++) {
+          activeCollectibles[i].active = false;
+          activeCollectibles[i].mesh.visible = false;
+        }
+        activeCollectibles.length = 0;
+        for (let i = 0; i < activeObstacles.length; i++) {
+          activeObstacles[i].active = false;
+          activeObstacles[i].mesh.visible = false;
+        }
+        activeObstacles.length = 0;
+        for (let i = 0; i < activeWormholes.length; i++) {
+          activeWormholes[i].active = false;
+          activeWormholes[i].mesh.visible = false;
+        }
+        activeWormholes.length = 0;
+        for (let i = 0; i < burstPool.length; i++) {
+          burstPool[i].active = false;
+          burstPool[i].mesh.visible = false;
+        }
       }
 
       function seedInitialWave() {
@@ -1739,6 +1810,7 @@
 
         score = 0;
         distance = 0;
+        lastDistanceInt = 0;
         lives = 5;
         speed = 26;
         invulnTimer = 0;
@@ -1776,7 +1848,7 @@
         } else if (gameState === STATE.PAUSED) {
           gameState = STATE.PLAYING;
           pauseOverlay.classList.add('hidden');
-          lastTime = performance.now();
+          lastTime = null;
         }
       }
 
@@ -1795,17 +1867,21 @@
         gameoverOverlay.classList.remove('hidden');
       }
 
+      function handleEscapeAction() {
+        if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+          togglePause();
+        } else {
+          exitToHub();
+        }
+      }
+
       // Keyboard input
       window.addEventListener('keydown', (e) => {
         if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Spacebar', 'Escape'].includes(e.key)) {
           e.preventDefault();
         }
         if (e.key === 'Escape' || e.code === 'Escape') {
-          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
-            togglePause();
-          } else {
-            exitToHub();
-          }
+          handleEscapeAction();
           return;
         }
         if (e.code === 'Space' || e.key === ' ') {
@@ -1904,11 +1980,7 @@
 
       window.addEventListener('message', (event) => {
         if (event.data?.type === 'parent-escape') {
-          if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
-            togglePause();
-          } else {
-            exitToHub();
-          }
+          handleEscapeAction();
         }
       });
 
@@ -1928,9 +2000,13 @@
         const crystalCount = distance > 320 && Math.random() < 0.45 ? 2 : 1;
         const usedXs = [];
 
-        const nearbyWormholeXs = wormholes
-          .filter((w) => Math.abs(w.mesh.position.z - spawnZ) < 18)
-          .map((w) => w.mesh.position.x);
+        const nearbyWormholeXs = [];
+        for (let i = 0; i < activeWormholes.length; i++) {
+          const w = activeWormholes[i];
+          if (Math.abs(w.mesh.position.z - spawnZ) < 18) {
+            nearbyWormholeXs.push(w.mesh.position.x);
+          }
+        }
 
         for (let i = 0; i < crystalCount; i++) {
           let cx;
@@ -1965,22 +2041,47 @@
         }
       }
 
+      function scrollStripeList(list, worldSpeed, dt) {
+        for (let i = 0; i < list.length; i++) {
+          const s = list[i];
+          s.position.z += worldSpeed * dt;
+          if (s.position.z > 12) s.position.z -= 180;
+        }
+      }
+
+      function updateAmbientParticles(geo, velArr, count, dt, worldSpeed, swayRate, swayAmp, fallMult, zMult, minY, spanX, resetYBase, resetYSpan, resetZBase) {
+        const arr = geo.attributes.position.array;
+        for (let i = 0; i < count; i++) {
+          const ix = i * 3;
+          arr[ix] += Math.sin(elapsedTime * swayRate + i) * swayAmp * dt;
+          arr[ix + 1] -= velArr[i] * fallMult * dt;
+          arr[ix + 2] += worldSpeed * zMult * dt;
+          if (arr[ix + 1] < minY || arr[ix + 2] > 14) {
+            arr[ix] = (Math.random() - 0.5) * spanX;
+            arr[ix + 1] = resetYBase + Math.random() * resetYSpan;
+            arr[ix + 2] = resetZBase + Math.random() * 20;
+          }
+        }
+        geo.attributes.position.needsUpdate = true;
+      }
+
       // -----------------------------------------------------------------------
       // Main Animation Loop
       // -----------------------------------------------------------------------
-      let lastTime = performance.now();
+      let lastTime = null;
 
       function animate(now) {
         requestAnimationFrame(animate);
-        const dt = gameState === STATE.PAUSED ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+        if (lastTime === null) lastTime = now;
+        const dt = gameState === STATE.PAUSED ? 0 : Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
         lastTime = now;
         elapsedTime += dt;
 
         const worldSpeed = gameState === STATE.PLAYING ? speed : gameState === STATE.PAUSED ? 0 : 12;
 
         if (currentRealm === 'space') {
-          // Animate solar system planets and Earth's orbiting moon
-          for (const p of cosmicPlanets) {
+          for (let i = 0; i < cosmicPlanets.length; i++) {
+            const p = cosmicPlanets[i];
             p.mesh.rotation.y += p.rotY * dt;
             p.mesh.position.y = p.baseY + Math.sin(elapsedTime * 0.55 + p.phase) * 0.8;
           }
@@ -1988,8 +2089,8 @@
             earthMoonPivot.rotation.y += 0.85 * dt;
           }
 
-          // Scroll floating asteroids and mini-planets on the sides
-          for (const sp of spaceProps) {
+          for (let i = 0; i < spaceProps.length; i++) {
+            const sp = spaceProps[i];
             sp.mesh.position.z += worldSpeed * dt;
             sp.mesh.position.y = sp.baseY + Math.sin(elapsedTime * 1.4 + sp.phase) * 0.45;
             sp.mesh.rotation.x += sp.spinX * dt;
@@ -2000,32 +2101,11 @@
             }
           }
 
-          // Scroll starlight bridge lane stripes
-          for (const s of pathStripes) {
-            s.position.z += worldSpeed * dt;
-            if (s.position.z > 12) {
-              s.position.z -= 180;
-            }
-          }
-
-          // Animate streaming cosmic stardust & nebula mist particles
-          const sArr = stardustGeo.attributes.position.array;
-          for (let i = 0; i < STARDUST_COUNT; i++) {
-            const ix = i * 3;
-            sArr[ix] += Math.sin(elapsedTime * 1.2 + i) * 0.35 * dt;
-            sArr[ix + 1] -= stardustVel[i] * 0.45 * dt;
-            sArr[ix + 2] += worldSpeed * 0.92 * dt;
-
-            if (sArr[ix + 1] < 0.2 || sArr[ix + 2] > 14) {
-              sArr[ix] = (Math.random() - 0.5) * 70;
-              sArr[ix + 1] = 2 + Math.random() * 26;
-              sArr[ix + 2] = -105 + Math.random() * 20;
-            }
-          }
-          stardustGeo.attributes.position.needsUpdate = true;
+          scrollStripeList(pathStripes, worldSpeed, dt);
+          updateAmbientParticles(stardustGeo, stardustVel, STARDUST_COUNT, dt, worldSpeed, 1.2, 0.35, 0.45, 0.92, 0.2, 70, 2, 26, -105);
         } else {
-          // Scroll snowy forest pine trees
-          for (const t of trees) {
+          for (let i = 0; i < trees.length; i++) {
+            const t = trees[i];
             t.mesh.position.z += worldSpeed * dt;
             if (t.mesh.position.z > 16) {
               t.mesh.position.z -= 166;
@@ -2033,49 +2113,32 @@
             }
           }
 
-          // Scroll snow path stripes
-          for (const s of snowStripes) {
-            s.position.z += worldSpeed * dt;
-            if (s.position.z > 12) {
-              s.position.z -= 180;
-            }
-          }
-
-          // Animate falling snow particles
-          const snArr = snowParticleGeo.attributes.position.array;
-          for (let i = 0; i < SNOW_COUNT; i++) {
-            const ix = i * 3;
-            snArr[ix] += Math.sin(elapsedTime * 1.5 + i) * 0.45 * dt;
-            snArr[ix + 1] -= snowVel[i] * dt;
-            snArr[ix + 2] += worldSpeed * 0.72 * dt;
-
-            if (snArr[ix + 1] < 0.1 || snArr[ix + 2] > 14) {
-              snArr[ix] = (Math.random() - 0.5) * 60;
-              snArr[ix + 1] = 20 + Math.random() * 10;
-              snArr[ix + 2] = -95 + Math.random() * 20;
-            }
-          }
-          snowParticleGeo.attributes.position.needsUpdate = true;
+          scrollStripeList(snowStripes, worldSpeed, dt);
+          updateAmbientParticles(snowParticleGeo, snowVel, SNOW_COUNT, dt, worldSpeed, 1.5, 0.45, 1.0, 0.72, 0.1, 60, 20, 10, -95);
         }
 
         // Animate reindeer gallop & gentle sleigh hover bob
         const gallopSpeed = gameState === STATE.PLAYING ? 11.5 : 6.5;
-        reindeerList.forEach((deer) => {
+        for (let i = 0; i < reindeerList.length; i++) {
+          const deer = reindeerList[i];
           deer.group.position.y = Math.abs(Math.sin(elapsedTime * gallopSpeed + deer.offset)) * 0.14;
-          deer.legs.forEach((leg) => {
+          for (let j = 0; j < deer.legs.length; j++) {
+            const leg = deer.legs[j];
             leg.pivot.rotation.x = Math.sin(elapsedTime * gallopSpeed + leg.phase + deer.offset) * 0.65;
-          });
-        });
+          }
+        }
         sleighPivot.position.y = Math.sin(elapsedTime * 3.6) * 0.08;
 
         // Gameplay updates
         if (gameState === STATE.PLAYING) {
-          // Gradual speed progression
           speed = Math.min(48, 26 + distance * 0.018);
           distance += speed * dt * 0.75;
-          distanceEl.textContent = Math.floor(distance) + ' m';
+          const distInt = Math.floor(distance);
+          if (distInt !== lastDistanceInt) {
+            lastDistanceInt = distInt;
+            distanceEl.textContent = distInt + ' m';
+          }
 
-          // Keyboard steering
           if (controlMode === 'keys') {
             const steerSpeed = 16.5;
             if (keysDown.left) targetX -= steerSpeed * dt;
@@ -2083,7 +2146,6 @@
             targetX = Math.max(-MAX_X, Math.min(MAX_X, targetX));
           }
 
-          // Smooth lateral movement & banking tilt
           const prevX = playerX;
           playerX += (targetX - playerX) * Math.min(1, dt * 11);
           const lateralVel = (playerX - prevX) / Math.max(0.001, dt);
@@ -2101,15 +2163,13 @@
 
           sleighWarmLight.position.x = playerX;
 
-          // Invulnerability blink
           if (invulnTimer > 0) {
             invulnTimer -= dt;
             sleighPivot.visible = Math.floor(invulnTimer * 18) % 2 === 0;
             if (invulnTimer <= 0) sleighPivot.visible = true;
           }
 
-          // Spawn Wormhole at scheduled distance positions
-          if (distance >= nextWormholeDistance && wormholes.length === 0) {
+          if (distance >= nextWormholeDistance && activeWormholes.length === 0) {
             const wx = WORMHOLE_LANE_POSITIONS[wormholeSpawnIndex % WORMHOLE_LANE_POSITIONS.length];
             wormholeSpawnIndex += 1;
             spawnWormhole(wx, -128);
@@ -2117,16 +2177,15 @@
             spawnTimer = Math.max(spawnTimer, 0.85);
           }
 
-          // Spawn waves
           spawnTimer -= dt;
           if (spawnTimer <= 0) {
             spawnWave();
             spawnTimer = Math.max(0.46, 0.92 - (speed - 26) * 0.016);
           }
 
-          // Update & collide wormholes (warp between Space & Snowy Forest)
-          for (let i = wormholes.length - 1; i >= 0; i--) {
-            const w = wormholes[i];
+          // Pooled Wormholes
+          for (let i = activeWormholes.length - 1; i >= 0; i--) {
+            const w = activeWormholes[i];
             w.mesh.position.z += speed * dt;
             w.outerRing.rotation.z += 1.8 * dt;
             w.innerRing.rotation.z -= 2.9 * dt;
@@ -2135,16 +2194,16 @@
             w.vortexDisc.scale.setScalar(pulse);
 
             const dx = w.mesh.position.x - playerX;
-            const dz = w.mesh.position.z - 0.0;
+            const dz = w.mesh.position.z;
             if (Math.abs(dz) < 2.2 && Math.abs(dx) < 2.75) {
               const nextRealm = currentRealm === 'space' ? 'snow' : 'space';
               setRealm(nextRealm);
               SoundFX.warp();
               camera.fov = 72;
               camera.updateProjectionMatrix();
-              spawnBurst(w.mesh.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 0xe879f9, 26);
+              spawnBurst(w.mesh.position.x, w.mesh.position.y + 2.2, w.mesh.position.z, 0xe879f9, 26);
               showPopup(
-                w.mesh.position.clone().add(new THREE.Vector3(0, 2.6, 0)),
+                w.mesh.position.x, w.mesh.position.y + 2.6, w.mesh.position.z,
                 nextRealm === 'snow' ? 'WARP: SNOWY FOREST!' : 'WARP: SOLAR SYSTEM!',
                 'warp'
               );
@@ -2152,20 +2211,22 @@
                 warpFlashEl.classList.add('active');
                 setTimeout(() => warpFlashEl.classList.remove('active'), 240);
               }
-              scene.remove(w.mesh);
-              wormholes.splice(i, 1);
+              w.active = false;
+              w.mesh.visible = false;
+              activeWormholes.splice(i, 1);
               continue;
             }
 
             if (w.mesh.position.z > 14) {
-              scene.remove(w.mesh);
-              wormholes.splice(i, 1);
+              w.active = false;
+              w.mesh.visible = false;
+              activeWormholes.splice(i, 1);
             }
           }
 
-          // Update & collide collectibles
-          for (let i = collectibles.length - 1; i >= 0; i--) {
-            const c = collectibles[i];
+          // Pooled Collectibles
+          for (let i = activeCollectibles.length - 1; i >= 0; i--) {
+            const c = activeCollectibles[i];
             c.mesh.position.z += speed * dt;
             c.mesh.rotation.y += (c.isGold ? 2.8 : 1.7) * dt;
             c.mesh.position.y = 1.15 + Math.sin(elapsedTime * 3.5 + c.phase) * 0.18;
@@ -2177,46 +2238,49 @@
               scoreEl.textContent = score.toLocaleString();
               if (c.isGold) {
                 SoundFX.goldGift();
-                spawnBurst(c.mesh.position, 0xffd700, 18);
-                showPopup(c.mesh.position, '+30 GOLD!', 'gold');
+                spawnBurst(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, 0xffd700, 18);
+                showPopup(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, '+30 GOLD!', 'gold');
               } else {
                 SoundFX.gift();
-                spawnBurst(c.mesh.position, 0x67e8f9, 12);
-                showPopup(c.mesh.position, '+10', 'standard');
+                spawnBurst(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, 0x67e8f9, 12);
+                showPopup(c.mesh.position.x, c.mesh.position.y, c.mesh.position.z, '+10', 'standard');
               }
-              scene.remove(c.mesh);
-              collectibles.splice(i, 1);
+              c.active = false;
+              c.mesh.visible = false;
+              activeCollectibles.splice(i, 1);
               continue;
             }
 
             if (c.mesh.position.z > 14) {
-              scene.remove(c.mesh);
-              collectibles.splice(i, 1);
+              c.active = false;
+              c.mesh.visible = false;
+              activeCollectibles.splice(i, 1);
             }
           }
 
-          // Update & collide ice crystal obstacles
-          for (let i = obstacles.length - 1; i >= 0; i--) {
-            const o = obstacles[i];
+          // Pooled Obstacles
+          for (let i = activeObstacles.length - 1; i >= 0; i--) {
+            const o = activeObstacles[i];
             o.mesh.position.z += speed * dt;
             o.mesh.rotation.y += 0.55 * dt;
 
             const dx = o.mesh.position.x - playerX;
-            const dz = o.mesh.position.z - 0.0;
+            const dz = o.mesh.position.z;
             if (invulnTimer <= 0 && Math.abs(dz) < 1.75 && Math.abs(dx) < o.radius + 0.72) {
               lives = Math.max(0, lives - 1);
               updateHeartsUI();
               invulnTimer = 1.25;
               shakeTimer = 0.36;
               SoundFX.hit();
-              spawnBurst(o.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x22d3ee, 20);
-              showPopup(o.mesh.position.clone().add(new THREE.Vector3(0, 1.6, 0)), '-1 HEART!', 'hit');
+              spawnBurst(o.mesh.position.x, o.mesh.position.y + 1.2, o.mesh.position.z, 0x22d3ee, 20);
+              showPopup(o.mesh.position.x, o.mesh.position.y + 1.6, o.mesh.position.z, '-1 HEART!', 'hit');
 
               hitFlashEl.classList.add('active');
               setTimeout(() => hitFlashEl.classList.remove('active'), 170);
 
-              scene.remove(o.mesh);
-              obstacles.splice(i, 1);
+              o.active = false;
+              o.mesh.visible = false;
+              activeObstacles.splice(i, 1);
 
               if (lives <= 0) {
                 sleighPivot.visible = true;
@@ -2226,22 +2290,28 @@
             }
 
             if (o.mesh.position.z > 14) {
-              scene.remove(o.mesh);
-              obstacles.splice(i, 1);
+              o.active = false;
+              o.mesh.visible = false;
+              activeObstacles.splice(i, 1);
             }
           }
         } else {
-          // Idle hover centering on Start / Game Over
           playerX = THREE.MathUtils.lerp(playerX, 0, Math.min(1, dt * 4));
           playerGroup.position.x = playerX;
           sleighPivot.rotation.z = Math.sin(elapsedTime * 1.4) * 0.05;
           sleighPivot.rotation.y = 0;
         }
 
-        // Update burst particles
-        for (let i = burstParticles.length - 1; i >= 0; i--) {
-          const bp = burstParticles[i];
+        // Update pooled burst particles
+        for (let i = 0; i < burstPool.length; i++) {
+          const bp = burstPool[i];
+          if (!bp.active) continue;
           bp.life -= dt;
+          if (bp.life <= 0) {
+            bp.active = false;
+            bp.mesh.visible = false;
+            continue;
+          }
           bp.vy -= 14 * dt;
           bp.mesh.position.x += bp.vx * dt;
           bp.mesh.position.y += bp.vy * dt;
@@ -2249,10 +2319,6 @@
           bp.mesh.rotation.x += 6 * dt;
           bp.mesh.rotation.y += 6 * dt;
           bp.mesh.scale.setScalar(Math.max(0.01, bp.life * 1.6));
-          if (bp.life <= 0) {
-            scene.remove(bp.mesh);
-            burstParticles.splice(i, 1);
-          }
         }
 
         // Third-person chase camera follow + hit shake

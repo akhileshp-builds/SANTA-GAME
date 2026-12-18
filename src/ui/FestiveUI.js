@@ -102,3 +102,43 @@ export function createFestiveButton(scene, {
 
   return container;
 }
+
+/**
+ * Creates a rounded festive panel card with subtle outer glow and gold border.
+ */
+export function createFestiveCard(scene, {
+  x,
+  y,
+  width,
+  height,
+  radius = 24,
+  fillColor = 0x071429,
+  fillAlpha = 0.95,
+  borderColor = 0xffd166,
+  borderWidth = 3,
+  glowAlpha = 0.08
+}) {
+  const g = scene.add.graphics();
+  const left = x - width / 2;
+  const top = y - height / 2;
+
+  if (glowAlpha > 0) {
+    g.fillStyle(borderColor, glowAlpha);
+    g.fillRoundedRect(left - 6, top - 6, width + 12, height + 12, radius + 6);
+  }
+  g.fillStyle(fillColor, fillAlpha);
+  g.fillRoundedRect(left, top, width, height, radius);
+  g.lineStyle(borderWidth, borderColor, 0.92);
+  g.strokeRoundedRect(left, top, width, height, radius);
+  return g;
+}
+
+/**
+ * Fades camera cleanly and transitions to target scene.
+ */
+export function transitionToScene(scene, targetScene, data) {
+  scene.cameras.main.fadeOut(220, 7, 19, 36);
+  scene.cameras.main.once('camerafadeoutcomplete', () => {
+    scene.scene.start(targetScene, data);
+  });
+}

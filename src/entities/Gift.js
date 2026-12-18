@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { deactivateArcadeEntity } from './entityHelpers.js';
 
 export const COLLECTIBLE_TYPES = {
   GIFT_RED: { texture: 'gift-red', kind: 'gift', points: 10, color: 0xef233c },
@@ -54,13 +55,8 @@ export default class Gift extends Phaser.Physics.Arcade.Sprite {
   }
 
   deactivate() {
-    this.setActive(false);
-    this.setVisible(false);
     this.isMagnetized = false;
-    if (this.body) {
-      this.body.enable = false;
-      this.body.setVelocity(0, 0);
-    }
+    deactivateArcadeEntity(this);
   }
 
   updateMovement(scrollSpeed, deltaSeconds, timeMs, santa, magnetActive, magnetRadius, magnetPullSpeed) {

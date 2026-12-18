@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { deactivateArcadeEntity } from './entityHelpers.js';
 
 /**
  * Swirling interdimensional Wormhole portal that warps Santa between
@@ -87,13 +88,8 @@ export default class Wormhole extends Phaser.GameObjects.Container {
   }
 
   deactivate() {
-    this.setActive(false);
-    this.setVisible(false);
     this.consumed = true;
-    if (this.body) {
-      this.body.enable = false;
-      this.body.setVelocity(0, 0);
-    }
+    deactivateArcadeEntity(this);
   }
 
   updateMovement(scrollSpeed, deltaSeconds, timeMs) {

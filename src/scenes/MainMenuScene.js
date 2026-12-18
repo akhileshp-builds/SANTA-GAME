@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getGroundY, POWERUP_CONFIG } from '../config/gameConfig.js';
 import WinterBackdrop from '../ui/WinterBackdrop.js';
-import { createFestiveButton } from '../ui/FestiveUI.js';
+import { createFestiveButton, createFestiveCard, transitionToScene } from '../ui/FestiveUI.js';
 
 /**
  * Festive landing menu dynamically sized for portrait or landscape,
@@ -227,11 +227,7 @@ export default class MainMenuScene extends Phaser.Scene {
   handlePlayClick() {
     if (this.isLaunchingGame) return;
     this.isLaunchingGame = true;
-
-    this.cameras.main.fadeOut(220, 7, 19, 36);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
-      this.scene.start('GameScene');
-    });
+    transitionToScene(this, 'GameScene');
   }
 
   getSoundLabel(muted) {
@@ -253,11 +249,15 @@ export default class MainMenuScene extends Phaser.Scene {
     const px = Math.round(w / 2);
     const py = Math.round(h / 2);
 
-    const card = this.add.graphics();
-    card.fillStyle(0x0b192e, 0.98);
-    card.fillRoundedRect(px - panelW / 2, py - panelH / 2, panelW, panelH, 24);
-    card.lineStyle(3, 0xffd166, 0.92);
-    card.strokeRoundedRect(px - panelW / 2, py - panelH / 2, panelW, panelH, 24);
+    const card = createFestiveCard(this, {
+      x: px,
+      y: py,
+      width: panelW,
+      height: panelH,
+      fillColor: 0x0b192e,
+      fillAlpha: 0.98,
+      glowAlpha: 0
+    });
 
     const heading = this.add.text(px, py - panelH / 2 + 40, 'How to Play', {
       fontFamily: 'Mountains of Christmas, Fredoka, serif',

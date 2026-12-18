@@ -4,6 +4,8 @@ import Obstacle from '../entities/Obstacle.js';
 import PowerUp from '../entities/PowerUp.js';
 import { getGroundY, POWERUP_CONFIG } from '../config/gameConfig.js';
 
+const POWERUP_TYPES = Object.keys(POWERUP_CONFIG);
+
 /**
  * Manages object-pooled spawning of obstacles, gift arcs, coin trails,
  * bonus time bells, and power-up orbs with fair spacing that scales by zone.
@@ -90,24 +92,30 @@ export default class SpawnManager {
     const deltaSeconds = deltaMs / 1000;
     const magnetActive = santa.hasPowerUp('magnet', now);
 
-    // Update all active pooled objects
-    this.giftsGroup.getChildren().forEach((gift) => {
+    // Update all active pooled objects without per-frame callback closures
+    const gifts = this.giftsGroup.getChildren();
+    for (let i = 0, len = gifts.length; i < len; i++) {
+      const gift = gifts[i];
       if (gift.active) {
         gift.updateMovement(scrollSpeed, deltaSeconds, now, santa, magnetActive, magnetRadius, magnetPullSpeed);
       }
-    });
+    }
 
-    this.obstaclesGroup.getChildren().forEach((obs) => {
+    const obstacles = this.obstaclesGroup.getChildren();
+    for (let i = 0, len = obstacles.length; i < len; i++) {
+      const obs = obstacles[i];
       if (obs.active) {
         obs.updateMovement(scrollSpeed, deltaSeconds);
       }
-    });
+    }
 
-    this.powerUpsGroup.getChildren().forEach((pu) => {
+    const powerUps = this.powerUpsGroup.getChildren();
+    for (let i = 0, len = powerUps.length; i < len; i++) {
+      const pu = powerUps[i];
       if (pu.active) {
         pu.updateMovement(scrollSpeed, deltaSeconds, now);
       }
-    });
+    }
 
     // Countdown pattern timer
     this.nextPatternTimerMs -= deltaMs;
@@ -123,8 +131,7 @@ export default class SpawnManager {
     }
 
     if (this.powerUpCooldownMs <= 0) {
-      const types = Object.keys(POWERUP_CONFIG);
-      const chosen = Phaser.Utils.Array.GetRandom(types);
+      const chosen = Phaser.Utils.Array.GetRandom(POWERUP_TYPES);
       const y = Phaser.Math.Between(groundY - 220, groundY - 125);
       this.spawnPowerUp(w + 110, y, chosen);
       this.powerUpCooldownMs = Phaser.Math.Between(9500, 14500);

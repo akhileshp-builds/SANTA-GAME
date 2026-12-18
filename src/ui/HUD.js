@@ -11,8 +11,13 @@ export default class HUD {
     this.container = scene.add.container(0, 0).setDepth(100);
     this.powerUpRows = new Map();
     this.lastScore = -1;
+    this.lastHighScore = -1;
     this.lastGifts = -1;
     this.lastLives = GAMEPLAY.MAX_LIVES;
+    this.lastTimeInt = -1;
+    this.lastZoneName = '';
+    this.lastMultiplier = 1;
+    this.lastTimerBucket = '';
     this.lowTimeAlertActive = false;
 
     this.buildTopBar();
@@ -367,7 +372,7 @@ export default class HUD {
 
       row.add([bg, icon, label, barBg, barFill, secText]);
       this.powerUpContainer.add(row);
-      this.powerUpRows.set(type, { row, barFill, secText });
+      this.powerUpRows.set(type, { row, barFill, secText, lastSec: -1 });
     });
   }
 
@@ -433,7 +438,10 @@ export default class HUD {
       this.lastScore = score;
     }
 
-    this.bestScoreText.setText(`BEST ${highScore.toLocaleString()}`);
+    if (highScore !== this.lastHighScore) {
+      this.lastHighScore = highScore;
+      this.bestScoreText.setText(`BEST ${highScore.toLocaleString()}`);
+    }
 
     if (gifts !== this.lastGifts) {
       this.giftsText.setText(String(gifts));
@@ -445,71 +453,100 @@ export default class HUD {
       this.lastGifts = gifts;
     }
 
-    this.zoneText.setText(zoneName);
-    this.multiplierBadge.setVisible(multiplier > 1);
+    if (zoneName !== this.lastZoneName) {
+      this.lastZoneName = zoneName;
+      this.zoneText.setText(zoneName);
+    }
 
-    const mins = Math.floor(Math.max(0, timeSeconds) / 60);
-    const secs = Math.floor(Math.max(0, timeSeconds) % 60);
-    this.timerText.setText(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    const multVisible = multiplier > 1;
+    if (multVisible !== (this.lastMultiplier > 1)) {
+      this.lastMultiplier = multiplier;
+      this.multiplierBadge.setVisible(multVisible);
+    }
 
-    const { x, y, w, h } = this.timerFrameGeom;
-    if (timeSeconds <= 12) {
-      this.timerText.setColor('#ff4d6d');
-      this.drawTimerFrame(x, y, w, h, 0xff4d6d, 0.92);
-      if (!this.lowTimeAlertActive) {
-        this.lowTimeAlertActive = true;
-        this.scene.tweens.add({
-          targets: this.timerText,
-          scale: 1.12,
-          duration: 320,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.easeInOut'
-        });
-      }
-    } else if (timeSeconds <= 25) {
-      this.timerText.setColor('#ffd166');
-      this.drawTimerFrame(x, y, w, h, 0xffd166, 0.68);
-      if (this.lowTimeAlertActive) {
-        this.lowTimeAlertActive = false;
-        this.scene.tweens.killTweensOf(this.timerText);
-        this.timerText.setScale(1);
-      }
-    } else {
-      this.timerText.setColor('#ffffff');
-      this.drawTimerFrame(x, y, w, h, 0xf8fafc, 0.35);
-      if (this.lowTimeAlertActive) {
-        this.lowTimeAlertActive = false;
-        this.scene.tweens.killTweensOf(this.timerText);
-        this.timerText.setScale(1);
+    const clampedSec = Math.max(0, timeSeconds);
+    const totalSecsInt = Math.floor(clampedSec);
+    if (totalSecsInt !== this.lastTimeInt) {
+      this.lastTimeInt = totalSecsInt;
+      const mins = Math.floor(totalSecsInt / 60);
+      const secs = totalSecsInt % 60;
+      this.timerText.setText(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    }
+
+    const bucket = clampedSec <= 12 ? 'danger' : clampedSec <= 25 ? 'warn' : 'normal';
+    if (bucket !== this.lastTimerBucket) {
+      this.lastTimerBucket = bucket;
+      const { x, y, w, h } = this.timerFrameGeom;
+      if (bucket === 'danger') {
+        this.timerText.setColor('#ff4d6d');
+        this.drawTimerFrame(x, y, w, h, 0xff4d6d, 0.92);
+        if (!this.lowTimeAlertActive) {
+          this.lowTimeAlertActive = true;
+          this.scene.tweens.add({
+            targets: this.timerText,
+            scale: 1.12,
+            duration: 320,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+          });
+        }
+      } else if (bucket === 'warn') {
+        this.timerText.setColor('#ffd166');
+        this.drawTimerFrame(x, y, w, h, 0xffd166, 0.68);
+        if (this.lowTimeAlertActive) {
+          this.lowTimeAlertActive = false;
+          this.scene.tweens.killTweensOf(this.timerText);
+          this.timerText.setScale(1);
+        }
+      } else {
+        this.timerText.setColor('#ffffff');
+        this.drawTimerFrame(x, y, w, h, 0xf8fafc, 0.35);
+        if (this.lowTimeAlertActive) {
+          this.lowTimeAlertActive = false;
+          this.scene.tweens.killTweensOf(this.timerText);
+          this.timerText.setScale(1);
+        }
       }
     }
 
-    for (let i = 0; i < this.hearts.length; i++) {
-      const heart = this.hearts[i];
-      const filled = i < lives;
-      heart.setTexture(filled ? 'ui-heart' : 'ui-heart-empty');
-      if (lives < this.lastLives && i === lives) {
-        const baseScale = heart._baseScale || 0.84;
-        this.scene.tweens.killTweensOf(heart);
-        heart.setScale(baseScale * 1.32);
-        this.scene.tweens.add({ targets: heart, scale: baseScale, duration: 240, ease: 'Back.easeOut' });
+    if (lives !== this.lastLives) {
+      for (let i = 0; i < this.hearts.length; i++) {
+        const heart = this.hearts[i];
+        const filled = i < lives;
+        heart.setTexture(filled ? 'ui-heart' : 'ui-heart-empty');
+        if (lives < this.lastLives && i === lives) {
+          const baseScale = heart._baseScale || 0.84;
+          this.scene.tweens.killTweensOf(heart);
+          heart.setScale(baseScale * 1.32);
+          this.scene.tweens.add({ targets: heart, scale: baseScale, duration: 240, ease: 'Back.easeOut' });
+        }
       }
+      this.lastLives = lives;
     }
-    this.lastLives = lives;
 
-    const activeMap = new Map(activePowerUps.map((p) => [p.type, p]));
     let rowIdx = 0;
     for (const [type, ui] of this.powerUpRows.entries()) {
-      const info = activeMap.get(type);
+      let info = null;
+      for (let i = 0; i < activePowerUps.length; i++) {
+        if (activePowerUps[i].type === type) {
+          info = activePowerUps[i];
+          break;
+        }
+      }
       if (info) {
-        ui.row.setVisible(true);
+        if (!ui.row.visible) ui.row.setVisible(true);
         ui.row.y = rowIdx * 42;
         ui.barFill.width = Math.max(4, 150 * info.ratio);
-        ui.secText.setText(`${Math.ceil(info.remainingMs / 1000)}s`);
+        const secVal = Math.ceil(info.remainingMs / 1000);
+        if (secVal !== ui.lastSec) {
+          ui.lastSec = secVal;
+          ui.secText.setText(`${secVal}s`);
+        }
         rowIdx += 1;
-      } else {
+      } else if (ui.row.visible) {
         ui.row.setVisible(false);
+        ui.lastSec = -1;
       }
     }
   }
