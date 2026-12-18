@@ -6,6 +6,7 @@ import {
 } from '../config/gameConfig.js';
 import WinterBackdrop from '../ui/WinterBackdrop.js';
 import Santa from '../entities/Santa.js';
+import Wormhole from '../entities/Wormhole.js';
 import SpawnManager from '../systems/SpawnManager.js';
 import GestureController from '../systems/GestureController.js';
 import HUD from '../ui/HUD.js';
@@ -34,21 +35,30 @@ export default class GameScene extends Phaser.Scene {
     this.isPaused = false;
     this.isGameOver = false;
     this.giftStreakCounter = 0;
+    this.currentRealm = 'winter';
+    this.nextWormholeDistance = 120;
+    this.wormholeSpawnCount = 0;
 
     const w = this.scale.width;
     const h = this.scale.height;
     this.groundY = getGroundY(h);
 
-    // 1. Backdrop & Physics Ground
-    this.backdrop = new WinterBackdrop(this, { showLights: false, snowCount: 70 });
+    // 1. Backdrop (Snowy North Pole + Earth's Core) & Physics Ground
+    this.backdrop = new WinterBackdrop(this, {
+      showLights: false,
+      snowCount: 70,
+      enableCore: true,
+      initialRealm: this.currentRealm
+    });
 
     this.groundBody = this.add.rectangle(w / 2, this.groundY + 120, w * 3, 240, 0x000000, 0);
     this.physics.add.existing(this.groundBody, true);
 
-    // 2. Santa Entity
+    // 2. Santa & Wormhole Entities
     const santaStartX = Math.min(GAMEPLAY.SANTA_START_X, w * 0.25);
     this.santa = new Santa(this, santaStartX, this.groundY);
     this.physics.add.collider(this.santa, this.groundBody);
+    this.wormhole = new Wormhole(this);
 
     // 3. Spawner & Object Pools
     this.spawnManager = new SpawnManager(this);
@@ -106,6 +116,14 @@ export default class GameScene extends Phaser.Scene {
       this
     );
 
+    this.physics.add.overlap(
+      this.santa,
+      this.wormhole,
+      this.handleEnterWormhole,
+      null,
+      this
+    );
+
     // 6. HUD & Pause Modal
     this.hud = new HUD(this, {
       onTogglePause: () => this.togglePause(),
@@ -139,7 +157,15 @@ export default class GameScene extends Phaser.Scene {
       );
 
       this.backdrop?.destroy();
-      this.backdrop = new WinterBackdrop(this, { showLights: false, snowCount: 70 });
+      this.backdrop = new WinterBackdrop(this, {
+        showLights: false,
+        snowCount: 70,
+        enableCore: true,
+        initialRealm: this.currentRealm
+      });
+      if (this.wormhole?.active) {
+        this.wormhole.baseY = this.groundY - (this.wormhole.isGround ? 68 : 210);
+      }
 
       this.hud?.destroy();
       this.hud = new HUD(this, {
@@ -478,6 +504,29 @@ export default class GameScene extends Phaser.Scene {
     this.spawnFloatingText(x, y - 18, `${cfg.label.toUpperCase()}!`, cfg.hex);
   }
 
+  handleEnterWormhole(santa, wormhole) {
+    if (!wormhole.active || wormhole.consumed || this.isGameOver) return;
+    const wx = wormhole.x;
+    const wy = wormhole.y;
+    wormhole.deactivate();
+
+    this.currentRealm = this.currentRealm === 'winter' ? 'core' : 'winter';
+    this.backdrop.setRealm(this.currentRealm);
+
+    const enteringCore = this.currentRealm === 'core';
+    const bonus = this.scoreManager.addPoints(50, true);
+
+    this.audioManager.playSfx(this, 'sfx-powerup', { volume: 0.7, rate: enteringCore ? 0.92 : 1.18 });
+    this.cameras.main.flash(320, enteringCore ? 249 : 56, enteringCore ? 115 : 189, enteringCore ? 22 : 248);
+    this.cameras.main.shake(170, 0.006);
+
+    this.burstEmitter.setParticleTint(enteringCore ? [0xf97316, 0xfef08a, 0xef4444] : [0x38bdf8, 0xe879f9, 0xffffff]);
+    this.burstEmitter.explode(24, wx, wy);
+
+    this.spawnFloatingText(santa.x, santa.y - 108, `WARP +${bonus}!`, enteringCore ? '#fb923c' : '#38bdf8');
+    this.hud.showZoneBanner(enteringCore ? "🌋 EARTH'S CORE! 🌋" : '❄️ NORTH POLE! ❄️');
+  }
+
   handleObstacleHit(santa, obstacle) {
     if (!obstacle.active || obstacle.smashed || this.isGameOver) return;
     const now = this.time.now;
@@ -624,16 +673,28 @@ export default class GameScene extends Phaser.Scene {
 
     const { justLanded } = this.santa.updateControls(moveX, wantsSlide, dt, time, moveSpeedMultiplier);
     if (justLanded) {
-      this.snowPuffEmitter.setParticleTint(0xffffff);
+      this.snowPuffEmitter.setParticleTint(this.currentRealm === 'core' ? 0xfb923c : 0xffffff);
       this.snowPuffEmitter.explode(9, this.santa.x, this.santa.y - 4);
     } else if (this.santa.isOnGround() && Math.random() < (this.santa.isSliding ? 0.55 : 0.22)) {
-      this.snowPuffEmitter.setParticleTint(0xe0f2fe);
+      this.snowPuffEmitter.setParticleTint(this.currentRealm === 'core' ? 0xf97316 : 0xe0f2fe);
       this.snowPuffEmitter.emitParticleAt(this.santa.x - 16, this.santa.y - 5, 1);
     }
 
-    // 5. Update backdrop, spawner, distance & HUD
+    // 5. Update backdrop, wormhole portal, spawner, distance & HUD
     this.backdrop.update(clampedDelta, time, scrollSpeed);
     this.scoreManager.addDistance((scrollSpeed * dt) / 38);
+
+    if (this.scoreManager.distanceMeters >= this.nextWormholeDistance && !this.wormhole.active) {
+      const targetRealm = this.currentRealm === 'winter' ? 'core' : 'winter';
+      const isGroundWormhole = this.wormholeSpawnCount === 0;
+      const wormholeY = this.groundY - (isGroundWormhole ? 68 : 210);
+      this.wormhole.isGround = isGroundWormhole;
+      this.wormhole.spawn(this.scale.width + 110, wormholeY, targetRealm);
+      this.wormholeSpawnCount += 1;
+      this.nextWormholeDistance = this.scoreManager.distanceMeters + 160;
+      this.spawnManager.nextPatternTimerMs = Math.max(this.spawnManager.nextPatternTimerMs, 1150);
+    }
+    this.wormhole.updateMovement(scrollSpeed, dt, time);
 
     this.spawnManager.update(
       clampedDelta,
@@ -662,6 +723,7 @@ export default class GameScene extends Phaser.Scene {
   cleanup() {
     this.scale.off('resize', this.onResize);
     this.gestureController?.destroy();
+    this.wormhole?.destroy();
     this.hud?.destroy();
     this.input.keyboard?.off('keydown-SPACE', this.onJumpKey);
     this.input.keyboard?.off('keydown-UP', this.onJumpKey);

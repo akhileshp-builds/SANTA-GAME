@@ -115,15 +115,20 @@ export default class HUD {
         color: '#ffffff'
       });
 
+      const heartStep = 34;
+      const livesW = Math.max(152, GAMEPLAY.MAX_LIVES * heartStep + 24);
+      const livesX = w - 14 - livesW;
       const livesBg = s.add.graphics();
       livesBg.fillStyle(0x071429, 0.82);
-      livesBg.fillRoundedRect(w - 166, 86, 152, 48, 13);
+      livesBg.fillRoundedRect(livesX, 86, livesW, 48, 13);
       livesBg.lineStyle(1.8, 0xef233c, 0.58);
-      livesBg.strokeRoundedRect(w - 166, 86, 152, 48, 13);
+      livesBg.strokeRoundedRect(livesX, 86, livesW, 48, 13);
 
       this.hearts = [];
+      const firstHeartX = livesX + livesW / 2 - ((GAMEPLAY.MAX_LIVES - 1) * heartStep) / 2;
       for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
-        const h = s.add.image(w - 134 + i * 44, 110, 'ui-heart').setScale(0.88);
+        const h = s.add.image(firstHeartX + i * heartStep, 110, 'ui-heart').setScale(0.78);
+        h._baseScale = 0.78;
         this.hearts.push(h);
       }
 
@@ -236,7 +241,8 @@ export default class HUD {
     const btnRadius = 25;
     const pauseX = w - 42;
     const soundX = w - 102;
-    const livesW = compact ? 142 : 162;
+    const heartStep = compact ? 28 : 35;
+    const livesW = Math.max(152, GAMEPLAY.MAX_LIVES * heartStep + 26);
     const livesX = soundX - 38 - livesW;
 
     const livesBg = s.add.graphics();
@@ -250,15 +256,17 @@ export default class HUD {
       fontSize: '11px',
       fontStyle: 'bold',
       color: '#fecdd3',
-      letterSpacing: 1
+      letterSpacing: 1,
+      resolution: 2
     }).setOrigin(0.5, 0);
 
     this.hearts = [];
-    const heartStep = compact ? 38 : 44;
-    const firstHeartX = livesX + livesW / 2 - heartStep;
+    const heartScale = compact ? 0.72 : 0.84;
+    const firstHeartX = livesX + livesW / 2 - ((GAMEPLAY.MAX_LIVES - 1) * heartStep) / 2;
     for (let i = 0; i < GAMEPLAY.MAX_LIVES; i++) {
       const h = s.add.image(firstHeartX + i * heartStep, topY + barH - 21, 'ui-heart')
-        .setScale(compact ? 0.86 : 0.94);
+        .setScale(heartScale);
+      h._baseScale = heartScale;
       this.hearts.push(h);
     }
 
@@ -475,9 +483,10 @@ export default class HUD {
       const filled = i < lives;
       heart.setTexture(filled ? 'ui-heart' : 'ui-heart-empty');
       if (lives < this.lastLives && i === lives) {
+        const baseScale = heart._baseScale || 0.84;
         this.scene.tweens.killTweensOf(heart);
-        heart.setScale(1.25);
-        this.scene.tweens.add({ targets: heart, scale: 0.9, duration: 240, ease: 'Back.easeOut' });
+        heart.setScale(baseScale * 1.32);
+        this.scene.tweens.add({ targets: heart, scale: baseScale, duration: 240, ease: 'Back.easeOut' });
       }
     }
     this.lastLives = lives;

@@ -226,71 +226,97 @@
     }
 
     .card {
+      position: relative;
       width: 100%;
-      max-width: 470px;
-      padding: 32px 28px 28px;
-      border-radius: 24px;
-      background: var(--navy-card);
-      border: 2px solid rgba(255, 209, 102, 0.45);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      max-width: 420px;
+      padding: 34px 28px 28px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(255, 209, 102, 0.16), transparent 55%),
+        radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.12), transparent 45%),
+        linear-gradient(175deg, rgba(16, 22, 58, 0.92), rgba(7, 11, 32, 0.95));
+      border: 1.5px solid rgba(255, 209, 102, 0.5);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.72),
+        0 0 40px rgba(56, 189, 248, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       text-align: center;
+      overflow: hidden;
     }
 
     .badge {
-      display: inline-block;
-      padding: 5px 12px;
-      margin-bottom: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      margin-bottom: 14px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
       text-transform: uppercase;
       color: var(--gold-bright);
-      background: rgba(255, 209, 102, 0.14);
-      border: 1px solid rgba(255, 209, 102, 0.35);
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.38);
     }
 
     .card h1 {
-      font-size: clamp(30px, 5vw, 40px);
+      font-size: clamp(32px, 5vw, 42px);
       font-weight: 900;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
       color: var(--gold);
-      text-shadow: 0 4px 18px rgba(255, 209, 102, 0.28);
-      margin-bottom: 12px;
+      text-shadow: 0 4px 22px rgba(255, 209, 102, 0.35);
+      margin-bottom: 10px;
     }
 
     .card p.desc {
-      font-size: 16px;
+      font-size: 15px;
       line-height: 1.55;
-      color: #e4eefc;
+      color: #dbeafe;
       margin-bottom: 20px;
     }
 
-    .controls-box {
+    .modal-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .modal-chip {
+      padding: 10px 6px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 22px;
-      text-align: left;
-      font-size: 14px;
-      line-height: 1.6;
-      color: var(--text-muted);
-    }
-
-    .controls-box strong {
-      color: #ffffff;
-    }
-
-    .controls-title {
       font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1.1px;
-      text-transform: uppercase;
-      color: var(--cyan);
-      margin-bottom: 6px;
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.3;
+    }
+
+    .modal-chip strong {
+      display: block;
+      font-size: 14px;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .best-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      margin-bottom: 20px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 13px;
+      font-weight: 700;
+      color: #bae6fd;
+    }
+
+    .best-pill strong {
+      color: var(--gold);
     }
 
     .btn-primary {
@@ -415,18 +441,20 @@
         min-width: 96px;
       }
       .hud-right {
-        gap: 4px;
-        padding: 8px 9px;
+        gap: 3px;
+        padding: 7px 8px;
       }
       .heart-icon {
-        width: 17px;
-        height: 17px;
+        width: 15px;
+        height: 15px;
       }
       .hud-right-wrap {
-        gap: 6px;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
       }
       .hud-exit-btn {
-        padding: 8px 10px;
+        padding: 6px 10px;
         font-size: 11px;
         border-radius: 10px;
       }
@@ -462,6 +490,12 @@
         <svg class="heart-icon" data-heart="2" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
         </svg>
+        <svg class="heart-icon" data-heart="3" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <svg class="heart-icon" data-heart="4" viewBox="0 0 24 24" fill="#ff3355" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
       </div>
       <button id="hud-exit-btn" class="hud-exit-btn embed-only" type="button" aria-label="Exit game">Exit Game</button>
     </div>
@@ -480,16 +514,16 @@
         Gather gifts across the solar system. Gold gifts are worth triple. Dodge the glowing ice crystals!
       </p>
 
-      <div class="controls-box">
-        <div class="controls-title">Controls</div>
-        <div>• <strong>Steer:</strong> Arrow keys, A / D, mouse movement, or touch drag</div>
-        <div>• <strong>Gifts:</strong> Standard = +10 pts &nbsp;|&nbsp; Gold = +30 pts (3x)</div>
-        <div>• <strong>Start / Restart:</strong> Press <strong>Space</strong> or click <strong>Start flying</strong></div>
+      <div class="modal-chips">
+        <div class="modal-chip"><strong>+10</strong>Gifts</div>
+        <div class="modal-chip"><strong>+30 (3x)</strong>Gold Gifts</div>
+        <div class="modal-chip"><strong>5 Lives</strong>Dodge Ice</div>
       </div>
+
+      <div class="best-pill">Best Score: <strong id="start-best-score">0</strong></div>
 
       <button id="start-btn" class="btn-primary" type="button">Start flying</button>
       <button id="exit-start-btn" class="btn-secondary embed-only" type="button">Exit Game</button>
-      <div class="hint-space">Press <strong>Space</strong> anytime to launch</div>
     </div>
   </section>
 
@@ -612,6 +646,8 @@
 
       const STORAGE_BEST_KEY = 'santas_sky_run_best_v1';
       let bestScore = Number(localStorage.getItem(STORAGE_BEST_KEY) || 0) || 0;
+      const startBestScoreEl = document.getElementById('start-best-score');
+      if (startBestScoreEl) startBestScoreEl.textContent = bestScore.toLocaleString();
 
       // -----------------------------------------------------------------------
       // Three.js Scene, Camera & Renderer
@@ -1644,7 +1680,7 @@
       let gameState = STATE.START;
       let score = 0;
       let distance = 0;
-      let lives = 3;
+      let lives = 5;
       let speed = 26;
       let invulnTimer = 0;
       let shakeTimer = 0;
@@ -1699,7 +1735,7 @@
 
         score = 0;
         distance = 0;
-        lives = 3;
+        lives = 5;
         speed = 26;
         invulnTimer = 0;
         shakeTimer = 0;
@@ -1732,6 +1768,7 @@
         finalScoreEl.textContent = score.toLocaleString();
         finalDistanceEl.textContent = Math.floor(distance) + ' m';
         bestScoreEl.textContent = bestScore.toLocaleString();
+        if (startBestScoreEl) startBestScoreEl.textContent = bestScore.toLocaleString();
         gameoverOverlay.classList.remove('hidden');
       }
 
