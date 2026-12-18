@@ -70,7 +70,7 @@ body,
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1040px;
+  max-width: 980px;
   margin: auto;
 }
 
@@ -98,7 +98,7 @@ body,
 .games-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 26px;
+  gap: 24px;
 }
 
 .game-card {
