@@ -6,15 +6,15 @@
   <title>Santa's Sky Run</title>
   <style>
     :root {
-      --navy-deep: #050d22;
-      --navy-card: rgba(8, 20, 48, 0.86);
+      --navy-deep: #030514;
+      --navy-card: rgba(9, 13, 38, 0.86);
       --gold: #ffd166;
       --gold-bright: #ffe89e;
       --red: #e6243b;
       --red-hover: #ff3850;
       --cyan: #48e5ff;
       --text-main: #f8fbff;
-      --text-muted: #bdd3f2;
+      --text-muted: #c4d4f7;
     }
 
     * {
@@ -157,6 +157,12 @@
       font-size: 24px;
     }
 
+    .score-popup.warp {
+      color: #e879f9;
+      font-size: 26px;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.95), 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
     @keyframes floatUp {
       0% {
         opacity: 1;
@@ -184,6 +190,20 @@
     }
 
     #hit-flash.active {
+      opacity: 1;
+    }
+
+    #warp-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(232, 121, 249, 0.35) 0%, rgba(56, 189, 248, 0.6) 65%, rgba(15, 23, 42, 0.85) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 13;
+      transition: opacity 0.24s ease-out;
+    }
+
+    #warp-flash.active {
       opacity: 1;
     }
 
@@ -449,14 +469,15 @@
 
   <div id="popups"></div>
   <div id="hit-flash"></div>
+  <div id="warp-flash"></div>
 
   <!-- Start Screen -->
   <section id="start-overlay" class="overlay">
     <div class="card">
-      <div class="badge">3D Endless Sleigh Runner</div>
+      <div class="badge">Solar System 3D Sleigh Run</div>
       <h1>Santa's Sky Run</h1>
       <p class="desc">
-        Gather gifts over the snowy forest. Gold gifts are worth triple. Dodge the glowing ice crystals!
+        Gather gifts across the solar system. Gold gifts are worth triple. Dodge the glowing ice crystals!
       </p>
 
       <div class="controls-box">
@@ -562,6 +583,10 @@
           start: () => {
             tone(523, 659, 0.12, 'triangle', 0.1, 0);
             tone(659, 784, 0.16, 'triangle', 0.1, 0.08);
+          },
+          warp: () => {
+            tone(320, 960, 0.26, 'sine', 0.14, 0);
+            tone(480, 1440, 0.3, 'triangle', 0.11, 0.05);
           }
         };
       })();
@@ -575,6 +600,7 @@
       const heartEls = Array.from(document.querySelectorAll('.heart-icon'));
       const popupsEl = document.getElementById('popups');
       const hitFlashEl = document.getElementById('hit-flash');
+      const warpFlashEl = document.getElementById('warp-flash');
 
       const startOverlay = document.getElementById('start-overlay');
       const gameoverOverlay = document.getElementById('gameover-overlay');
@@ -597,43 +623,357 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      const SKY_COLOR = 0x07122b;
+      const SKY_COLOR = 0x030514;
+      const COSMIC_MIST_COLOR = 0x0a0d2e;
       scene.background = new THREE.Color(SKY_COLOR);
-      scene.fog = new THREE.FogExp2(SKY_COLOR, 0.0115);
+      scene.fog = new THREE.FogExp2(COSMIC_MIST_COLOR, 0.0072);
 
-      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
       camera.position.set(0, 5.2, 9.5);
       camera.lookAt(0, 1.8, -10);
 
-      // Lighting
-      const hemiLight = new THREE.HemisphereLight(0x9ec5ff, 0xdce8f8, 0.85);
+      // Cosmic & Solar Lighting
+      const hemiLight = new THREE.HemisphereLight(0x8b5cf6, 0x1e293b, 0.95);
       scene.add(hemiLight);
 
-      const moonLight = new THREE.DirectionalLight(0xeef6ff, 1.15);
-      moonLight.position.set(18, 34, 16);
-      moonLight.castShadow = true;
-      moonLight.shadow.mapSize.set(1024, 1024);
-      moonLight.shadow.camera.near = 2;
-      moonLight.shadow.camera.far = 90;
-      moonLight.shadow.camera.left = -22;
-      moonLight.shadow.camera.right = 22;
-      moonLight.shadow.camera.top = 24;
-      moonLight.shadow.camera.bottom = -24;
-      scene.add(moonLight);
+      const solarLight = new THREE.DirectionalLight(0xfff1c9, 1.35);
+      solarLight.position.set(-24, 38, 12);
+      solarLight.castShadow = true;
+      solarLight.shadow.mapSize.set(1024, 1024);
+      solarLight.shadow.camera.near = 2;
+      solarLight.shadow.camera.far = 95;
+      solarLight.shadow.camera.left = -22;
+      solarLight.shadow.camera.right = 22;
+      solarLight.shadow.camera.top = 24;
+      solarLight.shadow.camera.bottom = -24;
+      scene.add(solarLight);
 
-      const sleighWarmLight = new THREE.PointLight(0xffcf70, 0.75, 16);
+      const nebulaRimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      nebulaRimLight.position.set(22, 16, -20);
+      scene.add(nebulaRimLight);
+
+      const sleighWarmLight = new THREE.PointLight(0xffcf70, 0.85, 18);
       sleighWarmLight.position.set(0, 2.5, 0.5);
       scene.add(sleighWarmLight);
 
       // -----------------------------------------------------------------------
-      // Night Sky (Moon + Stars)
+      // Dual-World Environment Groups: Space (Solar System) & Snow Forest
       // -----------------------------------------------------------------------
-      (function createSkyDetails() {
-        const moonGeo = new THREE.SphereGeometry(5.2, 24, 24);
-        const moonMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, fog: false });
-        const moon = new THREE.Mesh(moonGeo, moonMat);
+      const spaceEnvGroup = new THREE.Group();
+      const snowEnvGroup = new THREE.Group();
+      snowEnvGroup.visible = false;
+      scene.add(spaceEnvGroup);
+      scene.add(snowEnvGroup);
+
+      // Deep Space Sky: Sun, Planets (Solar System), Nebula Mist & Starfield
+      const cosmicPlanets = [];
+      let earthMoonPivot = null;
+
+      (function createSolarSystemSky() {
+        // Multi-colored deep space starfield
+        const starCount = 950;
+        const starPositions = new Float32Array(starCount * 3);
+        const starColors = new Float32Array(starCount * 3);
+        const palette = [
+          new THREE.Color(0xffffff),
+          new THREE.Color(0xbae6fd),
+          new THREE.Color(0xfef08a),
+          new THREE.Color(0xe9d5ff)
+        ];
+        for (let i = 0; i < starCount; i++) {
+          starPositions[i * 3] = (Math.random() - 0.5) * 320;
+          starPositions[i * 3 + 1] = -25 + Math.random() * 145;
+          starPositions[i * 3 + 2] = -25 - Math.random() * 175;
+          const col = palette[i % palette.length];
+          starColors[i * 3] = col.r;
+          starColors[i * 3 + 1] = col.g;
+          starColors[i * 3 + 2] = col.b;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+        const starMat = new THREE.PointsMaterial({
+          size: 0.7,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.92,
+          fog: false
+        });
+        spaceEnvGroup.add(new THREE.Points(starGeo, starMat));
+
+        // Glowing Nebula Mist Clouds in deep space
+        const nebulaConfigs = [
+          { x: -46, y: 24, z: -135, r: 28, color: 0x6d28d9, opacity: 0.14 },
+          { x: 48, y: 28, z: -145, r: 32, color: 0x0284c7, opacity: 0.13 },
+          { x: 0, y: 14, z: -155, r: 36, color: 0xbe185d, opacity: 0.09 }
+        ];
+        nebulaConfigs.forEach((n) => {
+          const neb = new THREE.Mesh(
+            new THREE.SphereGeometry(n.r, 16, 16),
+            new THREE.MeshBasicMaterial({
+              color: n.color,
+              transparent: true,
+              opacity: n.opacity,
+              fog: false,
+              depthWrite: false
+            })
+          );
+          neb.scale.set(1.8, 0.75, 0.5);
+          neb.position.set(n.x, n.y, n.z);
+          spaceEnvGroup.add(neb);
+        });
+
+        // Glowing Sun with solar corona layers
+        const sunGroup = new THREE.Group();
+        sunGroup.position.set(-44, 40, -142);
+        const sunCore = new THREE.Mesh(
+          new THREE.SphereGeometry(8.5, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false })
+        );
+        const sunInnerCorona = new THREE.Mesh(
+          new THREE.SphereGeometry(11.5, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.36, fog: false, depthWrite: false })
+        );
+        const sunOuterCorona = new THREE.Mesh(
+          new THREE.SphereGeometry(16.5, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xea580c, transparent: true, opacity: 0.15, fog: false, depthWrite: false })
+        );
+        sunGroup.add(sunCore, sunInnerCorona, sunOuterCorona);
+        spaceEnvGroup.add(sunGroup);
+
+        // Saturn (ringed gas giant on upper-right sky)
+        const saturnGroup = new THREE.Group();
+        saturnGroup.position.set(42, 34, -125);
+        const saturnBody = new THREE.Mesh(
+          new THREE.SphereGeometry(6.8, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0xf3d08a, roughness: 0.6, emissive: 0x5c3d0e, emissiveIntensity: 0.28, fog: false })
+        );
+        const saturnRing = new THREE.Mesh(
+          new THREE.RingGeometry(9.0, 14.5, 48),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.65, fog: false })
+        );
+        saturnRing.rotation.x = Math.PI * 0.38;
+        saturnRing.rotation.y = 0.25;
+        saturnGroup.add(saturnBody, saturnRing);
+        spaceEnvGroup.add(saturnGroup);
+        cosmicPlanets.push({ mesh: saturnGroup, rotY: 0.14, baseY: 34, phase: 0.4 });
+
+        // Earth + Orbiting Moon (mid-left sky)
+        const earthGroup = new THREE.Group();
+        earthGroup.position.set(-34, 18, -96);
+        const earthBody = new THREE.Mesh(
+          new THREE.SphereGeometry(4.4, 22, 22),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45, emissive: 0x0f2d6b, emissiveIntensity: 0.35, fog: false })
+        );
+        const earthAtmo = new THREE.Mesh(
+          new THREE.SphereGeometry(4.85, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, fog: false, depthWrite: false })
+        );
+        const landPatch = new THREE.Mesh(
+          new THREE.SphereGeometry(4.45, 14, 14, 0, Math.PI * 0.8, 0.7, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75, fog: false })
+        );
+        earthMoonPivot = new THREE.Group();
+        const miniMoon = new THREE.Mesh(
+          new THREE.SphereGeometry(1.1, 14, 14),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85, fog: false })
+        );
+        miniMoon.position.set(7.4, 0.8, 0);
+        earthMoonPivot.add(miniMoon);
+        earthGroup.add(earthBody, earthAtmo, landPatch, earthMoonPivot);
+        spaceEnvGroup.add(earthGroup);
+        cosmicPlanets.push({ mesh: earthGroup, rotY: 0.2, baseY: 18, phase: 1.8 });
+
+        // Mars (warm red planet on upper-left)
+        const mars = new THREE.Mesh(
+          new THREE.SphereGeometry(3.2, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0xdc4a2d, roughness: 0.75, emissive: 0x451208, emissiveIntensity: 0.3, fog: false })
+        );
+        mars.position.set(-16, 30, -112);
+        spaceEnvGroup.add(mars);
+        cosmicPlanets.push({ mesh: mars, rotY: 0.22, baseY: 30, phase: 3.1 });
+
+        // Jupiter (banded warm giant on far right)
+        const jupiter = new THREE.Mesh(
+          new THREE.SphereGeometry(7.6, 24, 24),
+          new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.55, emissive: 0x4f2b12, emissiveIntensity: 0.25, fog: false })
+        );
+        jupiter.position.set(54, 16, -138);
+        spaceEnvGroup.add(jupiter);
+        cosmicPlanets.push({ mesh: jupiter, rotY: 0.12, baseY: 16, phase: 4.5 });
+
+        // Neptune (icy cyan-blue planet on right-center horizon)
+        const neptune = new THREE.Mesh(
+          new THREE.SphereGeometry(3.8, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, emissive: 0x0369a1, emissiveIntensity: 0.38, fog: false })
+        );
+        neptune.position.set(22, 24, -108);
+        spaceEnvGroup.add(neptune);
+        cosmicPlanets.push({ mesh: neptune, rotY: 0.18, baseY: 24, phase: 5.2 });
+      })();
+
+      // Cosmic Starlight Bridge Terrain (Space Runway)
+      const TRACK_HALF_WIDTH = 9.2;
+      const trackWidth = TRACK_HALF_WIDTH * 2 + 2.8;
+      const cosmicBridgeGeo = new THREE.PlaneGeometry(trackWidth, 240, 24, 48);
+      cosmicBridgeGeo.rotateX(-Math.PI / 2);
+
+      const cosmicBridgeMat = new THREE.MeshStandardMaterial({
+        color: 0x101c42,
+        emissive: 0x0b173d,
+        emissiveIntensity: 0.55,
+        roughness: 0.42,
+        metalness: 0.35
+      });
+      const cosmicBridge = new THREE.Mesh(cosmicBridgeGeo, cosmicBridgeMat);
+      cosmicBridge.position.set(0, 0, -85);
+      cosmicBridge.receiveShadow = true;
+      spaceEnvGroup.add(cosmicBridge);
+
+      // Luminous starlight rails along both sides of the cosmic bridge
+      const railGeo = new THREE.BoxGeometry(0.35, 0.28, 240);
+      const railMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      [-1, 1].forEach((side) => {
+        const rail = new THREE.Mesh(railGeo, railMat);
+        rail.position.set(side * (TRACK_HALF_WIDTH + 1.15), 0.12, -85);
+        spaceEnvGroup.add(rail);
+      });
+
+      // Scrolling glowing cosmic lane chevrons/stripes
+      const pathStripes = [];
+      const stripeGeo = new THREE.PlaneGeometry(0.36, 4.6);
+      stripeGeo.rotateX(-Math.PI / 2);
+      const stripeMat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.62
+      });
+      const centerDashGeo = new THREE.PlaneGeometry(0.24, 3.6);
+      centerDashGeo.rotateX(-Math.PI / 2);
+      const centerDashMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.38
+      });
+      for (let i = 0; i < 18; i++) {
+        for (const side of [-1, 1]) {
+          const s = new THREE.Mesh(stripeGeo, stripeMat);
+          s.position.set(side * (TRACK_HALF_WIDTH + 0.55), 0.03, -i * 10);
+          spaceEnvGroup.add(s);
+          pathStripes.push(s);
+        }
+        const centerDash = new THREE.Mesh(centerDashGeo, centerDashMat);
+        centerDash.position.set(0, 0.03, -i * 10);
+        spaceEnvGroup.add(centerDash);
+        pathStripes.push(centerDash);
+      }
+
+      // Orbiting Space Props on the Sides (Asteroids & Mini-Planets)
+      const asteroidMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, flatShading: true });
+      const spaceRockCrystalMat = new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        emissive: 0x7e22ce,
+        emissiveIntensity: 0.65,
+        roughness: 0.25,
+        flatShading: true
+      });
+      const miniPlanetColors = [0x38bdf8, 0xf59e0b, 0xec4899, 0x818cf8];
+
+      function createSpaceSideProp(scale) {
+        const group = new THREE.Group();
+        const roll = Math.random();
+
+        if (roll < 0.55) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), asteroidMat);
+          rock.scale.set(1.2, 0.9, 1.1);
+          rock.castShadow = true;
+          group.add(rock);
+
+          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), spaceRockCrystalMat);
+          shard.position.set(0.5, 0.85, 0.2);
+          group.add(shard);
+        } else {
+          const col = miniPlanetColors[Math.floor(Math.random() * miniPlanetColors.length)];
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(1.15, 14, 14),
+            new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.45 })
+          );
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(1.5, 2.25, 24),
+            new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide, transparent: true, opacity: 0.62 })
+          );
+          ring.rotation.x = Math.PI * 0.36;
+          ring.rotation.y = (Math.random() - 0.5) * 0.6;
+          group.add(orb, ring);
+        }
+
+        group.scale.setScalar(scale);
+        return group;
+      }
+
+      const spaceProps = [];
+      for (let i = 0; i < 56; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const scale = 0.85 + Math.random() * 0.9;
+        const prop = createSpaceSideProp(scale);
+        const offsetX = TRACK_HALF_WIDTH + 4.2 + Math.random() * 16;
+        const baseY = 1.6 + Math.random() * 6.5;
+        const z = 12 - (i / 2) * 5.6 + (Math.random() - 0.5) * 2.4;
+        prop.position.set(side * offsetX, baseY, z);
+        prop.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
+        spaceEnvGroup.add(prop);
+        spaceProps.push({
+          mesh: prop,
+          side,
+          baseY,
+          spinX: (Math.random() - 0.5) * 0.7,
+          spinY: (Math.random() - 0.5) * 0.9,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Cosmic Stardust & Space Mist Particles
+      const STARDUST_COUNT = 1200;
+      const stardustPos = new Float32Array(STARDUST_COUNT * 3);
+      const stardustColors = new Float32Array(STARDUST_COUNT * 3);
+      const stardustVel = new Float32Array(STARDUST_COUNT);
+      const dustPalette = [
+        new THREE.Color(0xe0f2fe),
+        new THREE.Color(0x67e8f9),
+        new THREE.Color(0xfde047),
+        new THREE.Color(0xc4b5fd)
+      ];
+      for (let i = 0; i < STARDUST_COUNT; i++) {
+        stardustPos[i * 3] = (Math.random() - 0.5) * 70;
+        stardustPos[i * 3 + 1] = Math.random() * 28 + 0.4;
+        stardustPos[i * 3 + 2] = 14 - Math.random() * 120;
+        stardustVel[i] = 0.6 + Math.random() * 1.4;
+        const dc = dustPalette[i % dustPalette.length];
+        stardustColors[i * 3] = dc.r;
+        stardustColors[i * 3 + 1] = dc.g;
+        stardustColors[i * 3 + 2] = dc.b;
+      }
+      const stardustGeo = new THREE.BufferGeometry();
+      stardustGeo.setAttribute('position', new THREE.BufferAttribute(stardustPos, 3));
+      stardustGeo.setAttribute('color', new THREE.BufferAttribute(stardustColors, 3));
+      const stardustMat = new THREE.PointsMaterial({
+        size: 0.25,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88
+      });
+      spaceEnvGroup.add(new THREE.Points(stardustGeo, stardustMat));
+
+      // -----------------------------------------------------------------------
+      // Previous Design Environment: Snowy Forest Night World
+      // -----------------------------------------------------------------------
+      (function createSnowSky() {
+        const moon = new THREE.Mesh(
+          new THREE.SphereGeometry(5.2, 24, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfef3c7, fog: false })
+        );
         moon.position.set(-28, 38, -110);
-        scene.add(moon);
+        snowEnvGroup.add(moon);
 
         const starCount = 450;
         const starPositions = new Float32Array(starCount * 3);
@@ -651,58 +991,41 @@
           opacity: 0.85,
           fog: false
         });
-        scene.add(new THREE.Points(starGeo, starMat));
+        snowEnvGroup.add(new THREE.Points(starGeo, starMat));
       })();
 
-      // -----------------------------------------------------------------------
-      // Bright White Snow Terrain
-      // -----------------------------------------------------------------------
-      const TRACK_HALF_WIDTH = 9.2;
       const snowGeo = new THREE.PlaneGeometry(180, 240, 48, 48);
       snowGeo.rotateX(-Math.PI / 2);
-
-      // Gentle snow drift undulations outside the central flight corridor
-      const posAttr = snowGeo.attributes.position;
-      for (let i = 0; i < posAttr.count; i++) {
-        const vx = posAttr.getX(i);
-        const vz = posAttr.getZ(i);
+      const snowPosAttr = snowGeo.attributes.position;
+      for (let i = 0; i < snowPosAttr.count; i++) {
+        const vx = snowPosAttr.getX(i);
+        const vz = snowPosAttr.getZ(i);
         const edgeDist = Math.max(0, Math.abs(vx) - 11);
         const hill = edgeDist > 0 ? Math.sin(vx * 0.22 + vz * 0.12) * 0.55 + Math.min(edgeDist * 0.12, 2.4) : 0;
-        posAttr.setY(i, hill);
+        snowPosAttr.setY(i, hill);
       }
       snowGeo.computeVertexNormals();
-
-      const snowMat = new THREE.MeshStandardMaterial({
-        color: 0xf8fcff,
-        roughness: 0.85,
-        metalness: 0.02
-      });
-      const snowGround = new THREE.Mesh(snowGeo, snowMat);
+      const snowGround = new THREE.Mesh(
+        snowGeo,
+        new THREE.MeshStandardMaterial({ color: 0xf8fcff, roughness: 0.85, metalness: 0.02 })
+      );
       snowGround.position.set(0, 0, -85);
       snowGround.receiveShadow = true;
-      scene.add(snowGround);
+      snowEnvGroup.add(snowGround);
 
-      // Subtle snow path stripes that scroll to accentuate forward speed
-      const pathStripes = [];
-      const stripeGeo = new THREE.PlaneGeometry(0.32, 4.5);
-      stripeGeo.rotateX(-Math.PI / 2);
-      const stripeMat = new THREE.MeshBasicMaterial({
-        color: 0xdbeafe,
-        transparent: true,
-        opacity: 0.55
-      });
+      const snowStripes = [];
+      const snowStripeGeo = new THREE.PlaneGeometry(0.32, 4.5);
+      snowStripeGeo.rotateX(-Math.PI / 2);
+      const snowStripeMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.55 });
       for (let i = 0; i < 18; i++) {
         for (const side of [-1, 1]) {
-          const s = new THREE.Mesh(stripeGeo, stripeMat);
+          const s = new THREE.Mesh(snowStripeGeo, snowStripeMat);
           s.position.set(side * (TRACK_HALF_WIDTH + 1.1), 0.03, -i * 10);
-          scene.add(s);
-          pathStripes.push(s);
+          snowEnvGroup.add(s);
+          snowStripes.push(s);
         }
       }
 
-      // -----------------------------------------------------------------------
-      // Low-Poly Tiered Green Pine Trees on the Sides
-      // -----------------------------------------------------------------------
       const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
       const pineMats = [
         new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85, flatShading: true }),
@@ -714,31 +1037,27 @@
       function createPineTree(scale) {
         const tree = new THREE.Group();
         const mat = pineMats[Math.floor(Math.random() * pineMats.length)];
-
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.5, 6), treeTrunkMat);
         trunk.position.y = 0.75;
         trunk.castShadow = true;
         tree.add(trunk);
 
-        const tiers = [
+        [
           { r: 1.9, h: 2.3, y: 2.2 },
           { r: 1.45, h: 2.0, y: 3.4 },
           { r: 0.95, h: 1.7, y: 4.5 }
-        ];
-        tiers.forEach((t, idx) => {
+        ].forEach((t, idx) => {
           const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), mat);
           cone.position.y = t.y;
           cone.castShadow = true;
           cone.receiveShadow = true;
           tree.add(cone);
-
           if (idx === 2) {
             const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 7), snowCapMat);
             cap.position.y = t.y + 0.48;
             tree.add(cap);
           }
         });
-
         tree.scale.setScalar(scale);
         return tree;
       }
@@ -746,19 +1065,15 @@
       const trees = [];
       for (let i = 0; i < 64; i++) {
         const side = i % 2 === 0 ? -1 : 1;
-        const scale = 0.9 + Math.random() * 0.75;
-        const tree = createPineTree(scale);
+        const tree = createPineTree(0.9 + Math.random() * 0.75);
         const offsetX = TRACK_HALF_WIDTH + 2.8 + Math.random() * 14;
         const z = 12 - (i / 2) * 5.2 + (Math.random() - 0.5) * 2.2;
         tree.position.set(side * offsetX, 0, z);
         tree.rotation.y = Math.random() * Math.PI * 2;
-        scene.add(tree);
+        snowEnvGroup.add(tree);
         trees.push({ mesh: tree, side });
       }
 
-      // -----------------------------------------------------------------------
-      // Falling Snow Particles
-      // -----------------------------------------------------------------------
       const SNOW_COUNT = 1100;
       const snowPos = new Float32Array(SNOW_COUNT * 3);
       const snowVel = new Float32Array(SNOW_COUNT);
@@ -770,14 +1085,42 @@
       }
       const snowParticleGeo = new THREE.BufferGeometry();
       snowParticleGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-      const snowParticleMat = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.24,
-        transparent: true,
-        opacity: 0.88
-      });
-      const snowParticles = new THREE.Points(snowParticleGeo, snowParticleMat);
-      scene.add(snowParticles);
+      snowEnvGroup.add(
+        new THREE.Points(
+          snowParticleGeo,
+          new THREE.PointsMaterial({ color: 0xffffff, size: 0.24, transparent: true, opacity: 0.88 })
+        )
+      );
+
+      let currentRealm = 'space';
+      function setRealm(realm) {
+        currentRealm = realm === 'snow' ? 'snow' : 'space';
+        const isSpace = currentRealm === 'space';
+        spaceEnvGroup.visible = isSpace;
+        snowEnvGroup.visible = !isSpace;
+
+        if (isSpace) {
+          scene.background.setHex(0x030514);
+          scene.fog.color.setHex(0x0a0d2e);
+          scene.fog.density = 0.0072;
+          hemiLight.color.setHex(0x8b5cf6);
+          hemiLight.groundColor.setHex(0x1e293b);
+          hemiLight.intensity = 0.95;
+          solarLight.color.setHex(0xfff1c9);
+          solarLight.intensity = 1.35;
+          nebulaRimLight.intensity = 0.55;
+        } else {
+          scene.background.setHex(0x07122b);
+          scene.fog.color.setHex(0x07122b);
+          scene.fog.density = 0.0115;
+          hemiLight.color.setHex(0x9ec5ff);
+          hemiLight.groundColor.setHex(0xdce8f8);
+          hemiLight.intensity = 0.85;
+          solarLight.color.setHex(0xeef6ff);
+          solarLight.intensity = 1.15;
+          nebulaRimLight.intensity = 0;
+        }
+      }
 
       // -----------------------------------------------------------------------
       // Player Rig: Red Sleigh with Yellow Runners + Santa + Reindeer
@@ -1184,6 +1527,81 @@
         });
       }
 
+      // -----------------------------------------------------------------------
+      // Wormhole Portals (Warp Between Space Solar System & Snowy Forest)
+      // -----------------------------------------------------------------------
+      const wormholes = [];
+      const WORMHOLE_LANE_POSITIONS = [-4.2, 0, 4.2, -3.4, 3.4];
+      let wormholeSpawnIndex = 0;
+      let nextWormholeDistance = 120;
+
+      const wormholeOuterMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.9,
+        roughness: 0.2,
+        metalness: 0.5
+      });
+      const wormholeInnerMat = new THREE.MeshStandardMaterial({
+        color: 0xe879f9,
+        emissive: 0xa21caf,
+        emissiveIntensity: 0.95,
+        roughness: 0.2
+      });
+      const wormholeCoreMat = new THREE.MeshBasicMaterial({
+        color: 0x7c3aed,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55
+      });
+
+      function spawnWormhole(x, z) {
+        const group = new THREE.Group();
+
+        const outerRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.22, 12, 36), wormholeOuterMat);
+        outerRing.position.y = 2.45;
+        group.add(outerRing);
+
+        const innerRing = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.14, 10, 32), wormholeInnerMat);
+        innerRing.position.y = 2.45;
+        group.add(innerRing);
+
+        const vortexDisc = new THREE.Mesh(new THREE.CircleGeometry(2.05, 32), wormholeCoreMat);
+        vortexDisc.position.y = 2.45;
+        group.add(vortexDisc);
+
+        // Orbiting energy nodes around the wormhole rim
+        const nodeGeo = new THREE.OctahedronGeometry(0.24, 0);
+        const nodeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const orbitNodes = new THREE.Group();
+        orbitNodes.position.y = 2.45;
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const node = new THREE.Mesh(nodeGeo, nodeMat);
+          node.position.set(Math.cos(a) * 2.35, Math.sin(a) * 2.35, 0);
+          orbitNodes.add(node);
+        }
+        group.add(orbitNodes);
+
+        const baseGlow = new THREE.Mesh(
+          new THREE.RingGeometry(1.1, 2.2, 24),
+          new THREE.MeshBasicMaterial({ color: 0xe879f9, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
+        );
+        baseGlow.rotation.x = -Math.PI / 2;
+        baseGlow.position.y = 0.05;
+        group.add(baseGlow);
+
+        group.position.set(x, 0, z);
+        scene.add(group);
+        wormholes.push({
+          mesh: group,
+          outerRing,
+          innerRing,
+          vortexDisc,
+          orbitNodes
+        });
+      }
+
       function spawnBurst(pos, colorHex, count = 14) {
         const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
         const mat = new THREE.MeshBasicMaterial({ color: colorHex });
@@ -1252,6 +1670,8 @@
         collectibles.length = 0;
         for (const o of obstacles) scene.remove(o.mesh);
         obstacles.length = 0;
+        for (const w of wormholes) scene.remove(w.mesh);
+        wormholes.length = 0;
         for (const p of burstParticles) scene.remove(p.mesh);
         burstParticles.length = 0;
       }
@@ -1275,6 +1695,7 @@
         SoundFX.unlock();
         SoundFX.start();
         clearDynamicEntities();
+        setRealm('space');
 
         score = 0;
         distance = 0;
@@ -1283,6 +1704,8 @@
         invulnTimer = 0;
         shakeTimer = 0;
         spawnTimer = 0.25;
+        wormholeSpawnIndex = 0;
+        nextWormholeDistance = 120;
         playerX = 0;
         targetX = 0;
         sleighPivot.visible = true;
@@ -1415,9 +1838,13 @@
       // -----------------------------------------------------------------------
       function spawnWave() {
         const spawnZ = -125;
-        // Pick 1 or 2 ice crystals depending on speed/distance
+        // Pick 1 or 2 ice crystals depending on speed/distance, avoiding wormhole zones
         const crystalCount = distance > 320 && Math.random() < 0.45 ? 2 : 1;
         const usedXs = [];
+
+        const nearbyWormholeXs = wormholes
+          .filter((w) => Math.abs(w.mesh.position.z - spawnZ) < 18)
+          .map((w) => w.mesh.position.x);
 
         for (let i = 0; i < crystalCount; i++) {
           let cx;
@@ -1425,9 +1852,15 @@
           do {
             cx = (Math.random() - 0.5) * (MAX_X * 1.8);
             tries++;
-          } while (tries < 6 && usedXs.some((ux) => Math.abs(ux - cx) < 3.4));
-          usedXs.push(cx);
-          spawnCrystalObstacle(cx, spawnZ - i * 4.5);
+          } while (
+            tries < 8 &&
+            (usedXs.some((ux) => Math.abs(ux - cx) < 3.4) ||
+              nearbyWormholeXs.some((wx) => Math.abs(wx - cx) < 3.6))
+          );
+          if (!nearbyWormholeXs.some((wx) => Math.abs(wx - cx) < 3.2)) {
+            usedXs.push(cx);
+            spawnCrystalObstacle(cx, spawnZ - i * 4.5);
+          }
         }
 
         // Spawn 1 or 2 gifts in safe gaps
@@ -1459,38 +1892,85 @@
 
         const worldSpeed = gameState === STATE.PLAYING ? speed : 12;
 
-        // Scroll pine trees seamlessly
-        for (const t of trees) {
-          t.mesh.position.z += worldSpeed * dt;
-          if (t.mesh.position.z > 16) {
-            t.mesh.position.z -= 166;
-            t.mesh.position.x = t.side * (TRACK_HALF_WIDTH + 2.8 + Math.random() * 14);
+        if (currentRealm === 'space') {
+          // Animate solar system planets and Earth's orbiting moon
+          for (const p of cosmicPlanets) {
+            p.mesh.rotation.y += p.rotY * dt;
+            p.mesh.position.y = p.baseY + Math.sin(elapsedTime * 0.55 + p.phase) * 0.8;
           }
-        }
-
-        // Scroll snow path stripes
-        for (const s of pathStripes) {
-          s.position.z += worldSpeed * dt;
-          if (s.position.z > 12) {
-            s.position.z -= 180;
+          if (earthMoonPivot) {
+            earthMoonPivot.rotation.y += 0.85 * dt;
           }
-        }
 
-        // Animate falling snow particles
-        const sArr = snowParticleGeo.attributes.position.array;
-        for (let i = 0; i < SNOW_COUNT; i++) {
-          const ix = i * 3;
-          sArr[ix] += Math.sin(elapsedTime * 1.5 + i) * 0.45 * dt;
-          sArr[ix + 1] -= snowVel[i] * dt;
-          sArr[ix + 2] += worldSpeed * 0.72 * dt;
-
-          if (sArr[ix + 1] < 0.1 || sArr[ix + 2] > 14) {
-            sArr[ix] = (Math.random() - 0.5) * 60;
-            sArr[ix + 1] = 20 + Math.random() * 10;
-            sArr[ix + 2] = -95 + Math.random() * 20;
+          // Scroll floating asteroids and mini-planets on the sides
+          for (const sp of spaceProps) {
+            sp.mesh.position.z += worldSpeed * dt;
+            sp.mesh.position.y = sp.baseY + Math.sin(elapsedTime * 1.4 + sp.phase) * 0.45;
+            sp.mesh.rotation.x += sp.spinX * dt;
+            sp.mesh.rotation.y += sp.spinY * dt;
+            if (sp.mesh.position.z > 16) {
+              sp.mesh.position.z -= 160;
+              sp.mesh.position.x = sp.side * (TRACK_HALF_WIDTH + 4.2 + Math.random() * 16);
+            }
           }
+
+          // Scroll starlight bridge lane stripes
+          for (const s of pathStripes) {
+            s.position.z += worldSpeed * dt;
+            if (s.position.z > 12) {
+              s.position.z -= 180;
+            }
+          }
+
+          // Animate streaming cosmic stardust & nebula mist particles
+          const sArr = stardustGeo.attributes.position.array;
+          for (let i = 0; i < STARDUST_COUNT; i++) {
+            const ix = i * 3;
+            sArr[ix] += Math.sin(elapsedTime * 1.2 + i) * 0.35 * dt;
+            sArr[ix + 1] -= stardustVel[i] * 0.45 * dt;
+            sArr[ix + 2] += worldSpeed * 0.92 * dt;
+
+            if (sArr[ix + 1] < 0.2 || sArr[ix + 2] > 14) {
+              sArr[ix] = (Math.random() - 0.5) * 70;
+              sArr[ix + 1] = 2 + Math.random() * 26;
+              sArr[ix + 2] = -105 + Math.random() * 20;
+            }
+          }
+          stardustGeo.attributes.position.needsUpdate = true;
+        } else {
+          // Scroll snowy forest pine trees
+          for (const t of trees) {
+            t.mesh.position.z += worldSpeed * dt;
+            if (t.mesh.position.z > 16) {
+              t.mesh.position.z -= 166;
+              t.mesh.position.x = t.side * (TRACK_HALF_WIDTH + 2.8 + Math.random() * 14);
+            }
+          }
+
+          // Scroll snow path stripes
+          for (const s of snowStripes) {
+            s.position.z += worldSpeed * dt;
+            if (s.position.z > 12) {
+              s.position.z -= 180;
+            }
+          }
+
+          // Animate falling snow particles
+          const snArr = snowParticleGeo.attributes.position.array;
+          for (let i = 0; i < SNOW_COUNT; i++) {
+            const ix = i * 3;
+            snArr[ix] += Math.sin(elapsedTime * 1.5 + i) * 0.45 * dt;
+            snArr[ix + 1] -= snowVel[i] * dt;
+            snArr[ix + 2] += worldSpeed * 0.72 * dt;
+
+            if (snArr[ix + 1] < 0.1 || snArr[ix + 2] > 14) {
+              snArr[ix] = (Math.random() - 0.5) * 60;
+              snArr[ix + 1] = 20 + Math.random() * 10;
+              snArr[ix + 2] = -95 + Math.random() * 20;
+            }
+          }
+          snowParticleGeo.attributes.position.needsUpdate = true;
         }
-        snowParticleGeo.attributes.position.needsUpdate = true;
 
         // Animate reindeer gallop & gentle sleigh hover bob
         const gallopSpeed = gameState === STATE.PLAYING ? 11.5 : 6.5;
@@ -1542,11 +2022,59 @@
             if (invulnTimer <= 0) sleighPivot.visible = true;
           }
 
+          // Spawn Wormhole at scheduled distance positions
+          if (distance >= nextWormholeDistance && wormholes.length === 0) {
+            const wx = WORMHOLE_LANE_POSITIONS[wormholeSpawnIndex % WORMHOLE_LANE_POSITIONS.length];
+            wormholeSpawnIndex += 1;
+            spawnWormhole(wx, -128);
+            nextWormholeDistance = distance + 160;
+            spawnTimer = Math.max(spawnTimer, 0.85);
+          }
+
           // Spawn waves
           spawnTimer -= dt;
           if (spawnTimer <= 0) {
             spawnWave();
             spawnTimer = Math.max(0.46, 0.92 - (speed - 26) * 0.016);
+          }
+
+          // Update & collide wormholes (warp between Space & Snowy Forest)
+          for (let i = wormholes.length - 1; i >= 0; i--) {
+            const w = wormholes[i];
+            w.mesh.position.z += speed * dt;
+            w.outerRing.rotation.z += 1.8 * dt;
+            w.innerRing.rotation.z -= 2.9 * dt;
+            w.orbitNodes.rotation.z += 2.3 * dt;
+            const pulse = 1 + Math.sin(elapsedTime * 5) * 0.06;
+            w.vortexDisc.scale.setScalar(pulse);
+
+            const dx = w.mesh.position.x - playerX;
+            const dz = w.mesh.position.z - 0.0;
+            if (Math.abs(dz) < 2.2 && Math.abs(dx) < 2.75) {
+              const nextRealm = currentRealm === 'space' ? 'snow' : 'space';
+              setRealm(nextRealm);
+              SoundFX.warp();
+              camera.fov = 72;
+              camera.updateProjectionMatrix();
+              spawnBurst(w.mesh.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 0xe879f9, 26);
+              showPopup(
+                w.mesh.position.clone().add(new THREE.Vector3(0, 2.6, 0)),
+                nextRealm === 'snow' ? 'WARP: SNOWY FOREST!' : 'WARP: SOLAR SYSTEM!',
+                'warp'
+              );
+              if (warpFlashEl) {
+                warpFlashEl.classList.add('active');
+                setTimeout(() => warpFlashEl.classList.remove('active'), 240);
+              }
+              scene.remove(w.mesh);
+              wormholes.splice(i, 1);
+              continue;
+            }
+
+            if (w.mesh.position.z > 14) {
+              scene.remove(w.mesh);
+              wormholes.splice(i, 1);
+            }
           }
 
           // Update & collide collectibles
@@ -1655,6 +2183,10 @@
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, camTargetX, Math.min(1, dt * 7)) + shakeX;
         camera.position.y = 5.15 + shakeY;
         camera.position.z = 9.2;
+        if (Math.abs(camera.fov - 60) > 0.05) {
+          camera.fov = THREE.MathUtils.lerp(camera.fov, 60, Math.min(1, dt * 5));
+          camera.updateProjectionMatrix();
+        }
         camera.lookAt(playerX * 0.55, 1.75, -10);
 
         renderer.render(scene, camera);

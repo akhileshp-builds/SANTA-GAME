@@ -1,5 +1,6 @@
 /**
- * Shared festive button factory for consistent hover, press, glossy highlight, and sound polish.
+ * Shared festive button factory for crisp high-DPI text, smooth bevel styling,
+ * hover/press animations, and click sound polish.
  */
 export function createFestiveButton(scene, {
   x,
@@ -11,11 +12,11 @@ export function createFestiveButton(scene, {
   hoverColor = 0xef233c,
   borderColor = 0xffd166,
   textColor = '#ffffff',
-  fontSize = '23px',
+  fontSize = '22px',
   glowAlpha = 0,
   onClick
 }) {
-  const container = scene.add.container(x, y);
+  const container = scene.add.container(Math.round(x), Math.round(y));
   const radius = height / 2;
 
   const outerGlow = scene.add.graphics();
@@ -23,25 +24,36 @@ export function createFestiveButton(scene, {
     outerGlow.clear();
     if (alpha > 0) {
       outerGlow.fillStyle(borderColor, alpha);
-      outerGlow.fillRoundedRect(-width / 2 - 6, -height / 2 - 6, width + 12, height + 12, radius + 6);
+      outerGlow.fillRoundedRect(-width / 2 - 5, -height / 2 - 5, width + 10, height + 10, radius + 5);
     }
   };
   drawGlow(glowAlpha);
 
   const shadow = scene.add.graphics();
-  shadow.fillStyle(0x020617, 0.45);
-  shadow.fillRoundedRect(-width / 2, -height / 2 + 6, width, height, radius);
+  shadow.fillStyle(0x020617, 0.5);
+  shadow.fillRoundedRect(-width / 2, -height / 2 + 5, width, height, radius);
 
   const bg = scene.add.graphics();
   const drawBg = (color) => {
     bg.clear();
+    // Base pill fill
     bg.fillStyle(color, 1);
     bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
 
-    // Subtle top glossy highlight for depth
-    bg.fillStyle(0xffffff, 0.16);
-    bg.fillRoundedRect(-width / 2 + 6, -height / 2 + 4, width - 12, Math.max(10, height * 0.42), radius * 0.7);
+    // Subtle bottom depth shade
+    bg.fillStyle(0x000000, 0.14);
+    bg.fillRoundedRect(-width / 2 + 2, 0, width - 4, height / 2 - 2, {
+      tl: 0,
+      tr: 0,
+      bl: radius - 2,
+      br: radius - 2
+    });
 
+    // Clean inner top rim highlight (no harsh cut line across text)
+    bg.lineStyle(2, 0xffffff, 0.24);
+    bg.strokeRoundedRect(-width / 2 + 3, -height / 2 + 3, width - 6, height - 6, radius - 3);
+
+    // Crisp outer festive border
     bg.lineStyle(2.5, borderColor, 0.96);
     bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
   };
@@ -52,16 +64,17 @@ export function createFestiveButton(scene, {
     fontSize,
     fontStyle: 'bold',
     color: textColor,
-    shadow: { offsetX: 0, offsetY: 2, color: 'rgba(0,0,0,0.45)', blur: 4, fill: true }
+    resolution: 2,
+    shadow: { offsetX: 0, offsetY: 2, color: 'rgba(2,6,23,0.55)', blur: 3, fill: true }
   }).setOrigin(0.5);
 
   const hitZone = scene.add.zone(0, 0, width, height).setInteractive({ useHandCursor: true });
 
   hitZone.on('pointerover', () => {
     drawBg(hoverColor);
-    drawGlow(Math.max(0.22, glowAlpha + 0.14));
+    drawGlow(Math.max(0.2, glowAlpha + 0.12));
     scene.tweens.killTweensOf(container);
-    scene.tweens.add({ targets: container, scale: 1.045, duration: 110, ease: 'Quad.easeOut' });
+    scene.tweens.add({ targets: container, scale: 1.04, duration: 110, ease: 'Quad.easeOut' });
   });
 
   hitZone.on('pointerout', () => {

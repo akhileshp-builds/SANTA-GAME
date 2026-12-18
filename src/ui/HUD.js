@@ -37,21 +37,24 @@ export default class HUD {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
-        color: '#bae6fd'
+        color: '#bae6fd',
+        resolution: 2
       });
 
       this.bestScoreText = s.add.text(208, 21, 'BEST 0', {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
-        color: '#fef08a'
+        color: '#fef08a',
+        resolution: 2
       }).setOrigin(1, 0);
 
       this.scoreText = s.add.text(26, 37, '0', {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '25px',
         fontStyle: 'bold',
-        color: '#ffd166'
+        color: '#ffd166',
+        resolution: 2
       });
 
       this.multiplierBadge = s.add.text(208, 41, '2X', {
@@ -60,7 +63,8 @@ export default class HUD {
         fontStyle: 'bold',
         color: '#ffffff',
         backgroundColor: '#10b981',
-        padding: { x: 7, y: 2 }
+        padding: { x: 7, y: 2 },
+        resolution: 2
       }).setOrigin(1, 0).setVisible(false);
 
       // Center Timer & Zone
@@ -74,14 +78,16 @@ export default class HUD {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '26px',
         fontStyle: 'bold',
-        color: '#ffffff'
+        color: '#ffffff',
+        resolution: 2
       }).setOrigin(0.5);
 
       this.zoneText = s.add.text(w / 2, 62, 'North Pole', {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '11px',
         fontStyle: 'bold',
-        color: '#93c5fd'
+        color: '#93c5fd',
+        resolution: 2
       }).setOrigin(0.5);
 
       // Top-Right Sound & Pause Buttons
@@ -153,21 +159,24 @@ export default class HUD {
       fontSize: '11px',
       fontStyle: 'bold',
       color: '#bae6fd',
-      letterSpacing: 1
+      letterSpacing: 1,
+      resolution: 2
     });
 
     this.bestScoreText = s.add.text(scoreX + scoreW - 14, topY + 8, 'BEST 0', {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '11px',
       fontStyle: 'bold',
-      color: '#fef08a'
+      color: '#fef08a',
+      resolution: 2
     }).setOrigin(1, 0);
 
     this.scoreText = s.add.text(scoreX + 16, topY + (compact ? 25 : 27), '0', {
       fontFamily: 'Fredoka, sans-serif',
       fontSize: compact ? '25px' : '29px',
       fontStyle: 'bold',
-      color: '#ffd166'
+      color: '#ffd166',
+      resolution: 2
     });
 
     this.multiplierBadge = s.add.text(scoreX + scoreW - 14, topY + (compact ? 30 : 32), '2X', {
@@ -212,14 +221,16 @@ export default class HUD {
       fontFamily: 'Fredoka, sans-serif',
       fontSize: compact ? '26px' : '30px',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: '#ffffff',
+      resolution: 2
     }).setOrigin(0.5);
 
     this.zoneText = s.add.text(w / 2, topY + barH - 14, 'North Pole Outskirts', {
       fontFamily: 'Nunito, sans-serif',
       fontSize: compact ? '11px' : '12px',
       fontStyle: 'bold',
-      color: '#93c5fd'
+      color: '#93c5fd',
+      resolution: 2
     }).setOrigin(0.5);
 
     const btnRadius = 25;

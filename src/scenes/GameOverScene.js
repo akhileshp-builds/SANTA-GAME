@@ -61,14 +61,16 @@ export default class GameOverScene extends Phaser.Scene {
       fontStyle: 'bold',
       color: '#ffd166',
       stroke: '#9b0d1e',
-      strokeThickness: 6
+      strokeThickness: 6,
+      resolution: 2
     }).setOrigin(0.5);
 
     const reasonText = this.add.text(cx, cy - cardH / 2 + 94, this.summary.reason, {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '18px',
       fontStyle: 'bold',
-      color: '#bae6fd'
+      color: '#bae6fd',
+      resolution: 2
     }).setOrigin(0.5);
 
     cardGroup.add([cardGlow, card, heading, reasonText]);
@@ -115,14 +117,16 @@ export default class GameOverScene extends Phaser.Scene {
         fontFamily: 'Nunito, sans-serif',
         fontSize: '13px',
         fontStyle: 'bold',
-        color: '#93c5fd'
+        color: '#93c5fd',
+        resolution: 2
       }).setOrigin(0, 0.5);
 
       const val = this.add.text(cx + rowW / 2 - 16, ry, row.value, {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '18px',
         fontStyle: 'bold',
-        color: row.color
+        color: row.color,
+        resolution: 2
       }).setOrigin(1, 0.5);
 
       cardGroup.add([rowBg, lbl, val]);
