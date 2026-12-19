@@ -2,14 +2,21 @@
 
 A responsive festive browser arcade featuring two playable Christmas games behind a shared landing hub ([index.html](index.html)):
 
-1. **Santa's Christmas Adventure** — A 2D side-scrolling endless runner built with **Phaser 3** and Arcade Physics.
-2. **Santa's Sky Run** — A 3D endless sleigh runner built with **Three.js** (`r147`) and synthesized **Web Audio** SFX.
+1. **Santa's Sky Run** — A 3D endless sleigh runner built with **Three.js** (`r147`) and synthesized **Web Audio** SFX.
+2. **Santa's Christmas Adventure** — A 2D side-scrolling endless runner built with **Phaser 3** and Arcade Physics.
 
 ---
 
 ## Games Overview
 
-### 1. Santa's Christmas Adventure (2D Phaser 3)
+### 1. Santa's Sky Run (3D Three.js)
+- **Dual 3D Worlds via Wormholes**: Fly Santa's red sleigh with yellow runners and two animated reindeer across a **Space Solar System** bridge (nebula clouds, sun corona, ringed Saturn, Earth + orbiting moon, Mars, Jupiter, Neptune, glowing Earth Core horizon orb, and drifting crystal asteroids) and warp through portal rings into a **Snowy Forest** night course.
+- **5 Lives & Object Pooling**: Dodging cyan ice crystal spires keeps your 5 hearts intact while pre-allocated pools (`giftPool`, `obstaclePool`, `wormholePool`, `burstPool`) prevent runtime allocation spikes.
+- **Collectibles**: Wrapped standard gifts (`+10`) and gold halo gifts (`+30`, 3x points).
+- **HUD & Pause Flow**: Displays live Score, Distance (`m`), and 5 heart icons, with **Escape** (and top-bar pause forwarding) opening the Resume / Restart / Exit modal.
+- **Procedural Audio**: Zero-dependency Web Audio synthesizer (`SoundFX`) for gifts, gold gifts, hits, start chimes, and wormhole warps.
+
+### 2. Santa's Christmas Adventure (2D Phaser 3)
 - **Dual-Realm Wormholes**: Collect gifts and dash through interdimensional wormholes to warp between the **North Pole** (`winter`) and subterranean **Earth's Core** (`core`), with the first wormhole appearing on the ground and subsequent wormholes spawning in mid-air.
 - **5 Lives & Countdown Survival**: Start with `5` lives and `60s` on the clock (`99s` max). Collect **Golden Bells** (`+5s`) and hit **10-Gift Streaks** (`+3s`) to extend your run.
 - **Collectibles & Zone Progression**: Gather Red (`+10`), Green (`+20`), and Gold (`+50`) gifts plus Star Coins (`+5`) across 5 escalating speed zones (`North Pole Outskirts` through `Midnight Sleigh Express`).
@@ -21,21 +28,14 @@ A responsive festive browser arcade featuring two playable Christmas games behin
 - **Obstacles & Pooled Entities**: Pre-warmed Arcade Physics pools (`SpawnManager`) spawn Snowmen, Frosted Rocks, Pine Trees, Ice Barriers, and Overhead Hanging Icicles (clearance tuned for sliding).
 - **Responsive Portrait & Desktop Support**: Dynamically computes logical canvas dimensions via `computeResponsiveSize()` for desktop, tablet, and portrait mobile browsers, with custom swipe controls in `GestureController.js`.
 
-### 2. Santa's Sky Run (3D Three.js)
-- **Dual 3D Worlds via Wormholes**: Fly Santa's red sleigh with yellow runners and two animated reindeer across a **Space Solar System** bridge (nebula clouds, sun corona, ringed Saturn, Earth + orbiting moon, Mars, Jupiter, Neptune, glowing Earth Core horizon orb, and drifting crystal asteroids) and warp through portal rings into a **Snowy Forest** night course.
-- **5 Lives & Object Pooling**: Dodging cyan ice crystal spires keeps your 5 hearts intact while pre-allocated pools (`giftPool`, `obstaclePool`, `wormholePool`, `burstPool`) prevent runtime allocation spikes.
-- **Collectibles**: Wrapped standard gifts (`+10`) and gold halo gifts (`+30`, 3x points).
-- **HUD & Pause Flow**: Displays live Score, Distance (`m`), and 5 heart icons, with **Escape** (and top-bar pause forwarding) opening the Resume / Restart / Exit modal.
-- **Procedural Audio**: Zero-dependency Web Audio synthesizer (`SoundFX`) for gifts, gold gifts, hits, start chimes, and wormhole warps.
-
 ---
 
 ## Controls
 
 | Game | Desktop | Mobile / Tablet |
 | :--- | :--- | :--- |
-| **Santa's Christmas Adventure** | `Arrow Keys` / `WASD` move, `Up` / `W` / `Space` jump & double jump, `Down` / `S` slide / fast fall, `Esc` / `P` pause | Swipe Up (Jump / Double Jump), Swipe Down (Slide / Fast Fall), Swipe Left / Right (Move Backward / Forward) |
 | **Santa's Sky Run** | `Arrow Left/Right` / `A`·`D` or Mouse movement steer, `Space` start / restart, `Esc` pause / exit | Touch & drag horizontally to steer smoothly |
+| **Santa's Christmas Adventure** | `Arrow Keys` / `WASD` move, `Up` / `W` / `Space` jump & double jump, `Down` / `S` slide / fast fall, `Esc` / `P` pause | Swipe Up (Jump / Double Jump), Swipe Down (Slide / Fast Fall), Swipe Left / Right (Move Backward / Forward) |
 
 ---
 
