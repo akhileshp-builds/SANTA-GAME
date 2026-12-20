@@ -212,6 +212,32 @@ body,
   color: #071324;
 }
 
+.hub-footer {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #cbd5e1;
+  letter-spacing: 0.2px;
+}
+
+.hub-footer a {
+  color: var(--gold);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 209, 102, 0.45);
+  padding-bottom: 1px;
+  transition: color 0.18s ease, border-color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.hub-footer a:hover,
+.hub-footer a:focus-visible {
+  color: #fef08a;
+  border-bottom-color: #fef08a;
+  text-shadow: 0 0 10px rgba(255, 209, 102, 0.45);
+  outline: none;
+}
+
 /* Active Game Containers */
 #game-container,
 #sky-run-container {
@@ -246,5 +272,9 @@ body,
   }
   .card-body {
     padding: 14px 18px 18px;
+  }
+  .hub-footer {
+    margin-top: 18px;
+    font-size: 13px;
   }
 }
